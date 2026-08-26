@@ -1,28 +1,73 @@
-## Usage
+# 蔵書スキャナ
+
+スマホのカメラで本の裏表紙のバーコードを読み取り、蔵書ライブラリを作るウェブアプリ。
+
+現在 **PHASE 0（実機スパイク）**。カメラでISBNが実用速度・実用精度で読めるかを、
+自分の本棚の前で確かめるための最小構成。
+
+## コマンド
 
 ```bash
-$ npm install # or pnpm install or yarn install
+npm install
+npm run dev        # 開発サーバ
+npm test           # Vitest（1回実行）
+npm run test:watch # Vitest（監視）
+npm run build      # 型チェック + 本番ビルド
 ```
 
-### Learn more on the [Solid Website](https://solidjs.com) and come chat with us on our [Discord](https://discord.com/invite/solidjs)
+## PHASE 0 の合格条件
 
-## Available Scripts
+**Android実機とiPhone実機の両方で、10冊を1分以内・誤りゼロで読めること。**
 
-In the project directory, you can run:
+スパイク画面が冊数・経過秒・1フレームあたりのデコード時間を出すので、
+その場で判定できる。暗い本棚、手ブレ、下段バーコードの混入、
+iOSでのwasmデコード速度が、ここで一度に見える。
 
-### `npm run dev`
+通らなければ設計を組み直すことになるため、先に進む前に必ず実機で確認する。
 
-Runs the app in the development mode.<br>
-Open [http://localhost:5173](http://localhost:5173) to view it in the browser.
+## 実機で試す
 
-### `npm run build`
+カメラ（`getUserMedia`）は **HTTPS か localhost でしか動かない**。
+`npm run dev` を LAN 経由でスマホから開いても、カメラは起動しない。
 
-Builds the app for production to the `dist` folder.<br>
-It correctly bundles Solid in production mode and optimizes the build for the best performance.
+- **Vercel に上げる**（推奨）: このリポジトリを Vercel に接続すれば、
+  Vite プロジェクトとして自動で認識される。設定ファイルは不要。
+- **手元でHTTPSを立てる**: `@vitejs/plugin-basic-ssl` を入れると
+  `npm run dev` が自己署名証明書で HTTPS になる。証明書の警告を
+  1回踏む必要はあるが、毎回デプロイせずに実機で試せる。
 
-The build is minified and the filenames include the hashes.<br>
-Your app is ready to be deployed!
+## 構成
 
-## Deployment
+```
+src/lib/isbn.ts        ISBN-13 の検証（978/979 + チェックディジット）
+src/lib/scanner.ts     カメラを知らないスキャナコア。デコーダを注入する
+src/lib/roi.ts         映像中央の帯を切り出す矩形の計算
+src/lib/decoder.ts     barcode-detector のアダプタ。wasm の自前配信も担う
+src/lib/camera.ts      getUserMedia とライト（Android のみ）
+src/ScanSpike.tsx      スパイク画面
+design/                画面モックアップ（.dc.html）
+```
 
-Learn more about deploying your application with the [documentations](https://vite.dev/guide/static-deploy.html)
+### テストの方針
+
+カメラと wasm のデコード精度は自動テストの対象外。それ以外は純粋関数として
+切り出してあり、Vitest だけで検証できる。
+
+スキャナはデコーダを外から受け取る形にしてあるので、
+「上下2段からISBNだけを選ぶ」「連続2フレームで確定する」
+「確定済みは二重登録しない」といった振る舞いを、カメラなしで確かめられる。
+
+## 実装上の注意
+
+日本の書籍は裏表紙のバーコードが**上下2段**ある。上段が `978`/`979` で始まる
+ISBN、下段が `192` で始まる日本図書コード（分類と価格）。カメラを向けると
+ほぼ確実に下段も読めるため、プレフィックスとチェックディジットの両方で絞る。
+
+- `<video>` は `playsinline` `muted` `autoplay` の3点セット。
+  `playsinline` が無いと iOS で全画面再生に乗っ取られる
+- 読み取りの合図は `navigator.vibrate` のみで、音は鳴らさない。
+  ただし Safari に `navigator.vibrate` は無いため、読み取り枠を一瞬光らせる
+  視覚フィードバックを併用する
+- ライト（torch）は Android のみ。iOS では部屋の照明に頼る
+- zxing の wasm は既定で jsdelivr から取得される。自前でバンドルして配信し、
+  カメラを開ける前にプリロードしている
