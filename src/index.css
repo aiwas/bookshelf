@@ -32,7 +32,9 @@ body {
 .spike {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  /* min-height だと読み取り結果が増えたぶんページ全体が伸びて、
+     スクロールでファインダーが画面外へ逃げる */
+  height: 100dvh;
   max-width: 480px;
   margin: 0 auto;
   background: var(--surface);
@@ -146,10 +148,14 @@ body {
 
 .hits {
   flex: 1;
+  /* flex 子要素の既定は min-height: auto で、中身の高さぶん縮まない。
+     0 を入れて初めてこの中だけがスクロールする */
+  min-height: 0;
   margin: 0;
   padding: 0;
   list-style: none;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .hit,
