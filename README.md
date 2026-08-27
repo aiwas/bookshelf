@@ -36,6 +36,11 @@ iOSでのwasmデコード速度が、ここで一度に見える。
   `npm run dev` が自己署名証明書で HTTPS になる。証明書の警告を
   1回踏む必要はあるが、毎回デプロイせずに実機で試せる。
 
+## あとでやる
+
+- **favicon の差し替え**: `public/favicon.svg` は Solid テンプレート付属のロゴ
+  （紫の三角形）のまま。差し替えるか、`index.html` の `<link rel="icon">` ごと外す
+
 ## 構成
 
 ```
@@ -45,7 +50,7 @@ src/lib/roi.ts         映像中央の帯を切り出す矩形の計算
 src/lib/decoder.ts     barcode-detector のアダプタ。wasm の自前配信も担う
 src/lib/camera.ts      getUserMedia とライト（Android のみ）
 src/ScanSpike.tsx      スパイク画面
-design/                画面モックアップ（.dc.html）
+design/                画面モックアップ（*.dc.html と canvas.json が原本）
 ```
 
 ### テストの方針
