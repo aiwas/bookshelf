@@ -1,0 +1,71 @@
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:openSearch="http://a9.com/-/spec/opensearchrss/1.0/" xmlns:dcndl="http://ndl.go.jp/dcndl/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" version="2.0">
+  <channel>
+    <title>9784274224546 - 国立国会図書館サーチ OpenSearch</title>
+    <link>https://ios-v2-prod-eks-alb.ndlsearch.ndl.go.jp/api/opensearch?isbn=9784274224546</link>
+    <description>Search results for isbn=9784274224546</description>
+    <language>ja</language>
+    <openSearch:totalResults>1</openSearch:totalResults>
+    <openSearch:startIndex>1</openSearch:startIndex>
+    <openSearch:itemsPerPage>200</openSearch:itemsPerPage>
+    <item>
+      <title>リファクタリング : 既存のコードを安全に改善する</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I030085339</link>
+      <description><![CDATA[<p>オーム社,2019,978-4-274-22454-6<p><ul><li>タイトル：リファクタリング : 既存のコードを安全に改善する</li><li>タイトル（読み）：リファクタリング : キゾン ノ コード オ アンゼン ニ カイゼン スル</li><li>責任表示：Martin Fowler 著,児玉公信, 友野晶夫, 平澤章, 梅澤真史 共訳</li><li>NDC(10)：007.64</li></ul>]]></description>
+      <author>Fowler, Martin, 1963-,児玉, 公信,友野, 晶夫,平澤, 章, 1961-,Martin Fowler 著,児玉公信, 友野晶夫, 平澤章, 梅澤真史 共訳</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I030085339</guid>
+      <pubDate>Fri, 20 Dec 2019 23:18:44 +0900</pubDate>
+      <dc:title>リファクタリング : 既存のコードを安全に改善する</dc:title>
+      <dcndl:titleTranscription>リファクタリング : キゾン ノ コード オ アンゼン ニ カイゼン スル</dcndl:titleTranscription>
+      <dc:creator>Fowler, Martin, 1963-</dc:creator>
+      <dc:creator>児玉, 公信</dc:creator>
+      <dc:creator>友野, 晶夫</dc:creator>
+      <dc:creator>平澤, 章, 1961-</dc:creator>
+      <dcndl:creatorTranscription>コダマ, キミノブ</dcndl:creatorTranscription>
+      <dcndl:creatorTranscription>トモノ, マサオ</dcndl:creatorTranscription>
+      <dcndl:creatorTranscription>ヒラサワ, アキラ, 1961-</dcndl:creatorTranscription>
+      <dcndl:edition>第2版</dcndl:edition>
+      <dc:publisher>オーム社</dc:publisher>
+      <dcndl:publicationPlace>JP</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2019</dc:date>
+      <dcterms:issued>2019.11</dcterms:issued>
+      <dcndl:price>4400円</dcndl:price>
+      <dc:extent>434p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">978-4-274-22454-6</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">030085339</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">23310306</dc:identifier>
+      <dc:identifier xsi:type="dcndl:TOHANMARCNO">34005112</dc:identifier>
+      <dc:subject>リファクタリング</dc:subject>
+      <dc:subject xsi:type="dcndl:NDLC">M159</dc:subject>
+      <dc:subject xsi:type="dcndl:NDC10">007.64</dc:subject>
+      <dc:description>原タイトル: REFACTORING 原著第2版の翻訳</dc:description>
+      <dc:description>文献あり 索引あり</dc:description>
+      <rdfs:seeAlso rdf:resource="https://www.library.city.sapporo.jp/licsxp-opac/WOpacMsgNewListToTifTilDetailAction.do?tilcod=1008001434707"/>
+      <rdfs:seeAlso rdf:resource="https://www.lib.city.saitama.jp/bookdetail?num=2962815&amp;ctg=1"/>
+      <rdfs:seeAlso rdf:resource="https://catalog.library.metro.tokyo.lg.jp/winj/opac/switch-detail-iccap.do?bibid=1153467918"/>
+      <rdfs:seeAlso rdf:resource="https://opac.lib.city.yokohama.lg.jp/winj/opac/switch-detail-iccap.do?bibid=1113743476"/>
+      <rdfs:seeAlso rdf:resource="https://www.library.pref.ishikawa.lg.jp/wo/opc_srh/srh_detail/1000001279405/"/>
+      <rdfs:seeAlso rdf:resource="https://www.library.pref.nagano.jp/licsxp-opac/WOpacMsgNewListToTifTilDetailAction.do?tilcod=1000001365624"/>
+      <rdfs:seeAlso rdf:resource="http://www.library.pref.gifu.lg.jp/winj/opac/switch-detail-iccap.do?bibid=1190450689"/>
+      <rdfs:seeAlso rdf:resource="https://www.tosyokan.pref.shizuoka.jp/licsxp-opac/WOpacMsgNewListToTifTilDetailAction.do?tilcod=1006000432410"/>
+      <rdfs:seeAlso rdf:resource="https://www.shiga-pref-library.jp/wo/opc_srh/srh_detail/4690290/"/>
+      <rdfs:seeAlso rdf:resource="https://www.library.pref.osaka.jp/bib/?B13758659"/>
+      <rdfs:seeAlso rdf:resource="https://www.oml.city.osaka.lg.jp/licsxp-opac/WOpacMsgNewListToTifTilDetailAction.do?tilcod=1000014782227"/>
+      <rdfs:seeAlso rdf:resource="https://www.library.pref.hyogo.lg.jp/winj/opac/switch-detail-iccap.do?bibid=1103410707"/>
+      <rdfs:seeAlso rdf:resource="http://www.lib.wakayama-c.ed.jp/winj/opac/switch-detail-iccap.do?bibid=1120085668"/>
+      <rdfs:seeAlso rdf:resource="http://www.library.pref.tottori.jp/winj/opac/switch-detail-iccap.do?bibid=1120306670"/>
+      <rdfs:seeAlso rdf:resource="https://opac.libnet.pref.okayama.jp/licsxp-opac/WOpacMsgNewListToTifTilDetailAction.do?tilcod=1009812360805"/>
+      <rdfs:seeAlso rdf:resource="https://www2.hplibra.pref.hiroshima.jp/bib/?B12596971"/>
+      <rdfs:seeAlso rdf:resource="https://alislibopac.bunmori.tokushima.jp/winj/opac/switch-detail-iccap.do?bibid=1110415805"/>
+      <rdfs:seeAlso rdf:resource="https://opac.library.kochi.jp/winj/opac/switch-detail-iccap.do?bibid=1120426845"/>
+      <rdfs:seeAlso rdf:resource="http://www.lib.pref.fukuoka.jp/winj/opac/switch-detail-iccap.do?bibid=1111581498"/>
+      <rdfs:seeAlso rdf:resource="https://library.pref.oita.jp/winj/opac/switch-detail-iccap.do?bibid=1110205769"/>
+      <rdfs:seeAlso rdf:resource="https://ndlsearch.ndl.go.jp/books/R100000002-I030085339"/>
+      <rdfs:seeAlso rdf:resource="https://ci.nii.ac.jp/ncid/BB29289629"/>
+      <rdfs:seeAlso rdf:resource="https://www.books.or.jp/book-details/27422454000000000d01"/>
+      <rdfs:seeAlso rdf:resource="https://www.books.or.jp/book-details/9784274224546"/>
+      <dc:description> 2019</dc:description>
+    </item>
+  </channel>
+</rss>
