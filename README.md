@@ -50,7 +50,6 @@ src/lib/roi.ts         映像中央の帯を切り出す矩形の計算
 src/lib/decoder.ts     barcode-detector のアダプタ。wasm の自前配信も担う
 src/lib/camera.ts      getUserMedia とライト（Android のみ）
 src/ScanSpike.tsx      スパイク画面
-design/                画面モックアップ（*.dc.html と canvas.json が原本）
 ```
 
 ### テストの方針
@@ -76,3 +75,12 @@ ISBN、下段が `192` で始まる日本図書コード（分類と価格）。
 - ライト（torch）は Android のみ。iOS では部屋の照明に頼る
 - zxing の wasm は既定で jsdelivr から取得される。自前でバンドルして配信し、
   カメラを開ける前にプリロードしている
+
+## 設計資料
+
+いずれも Artifact 側が原本。リポジトリには置いていない。
+
+- [設計プラン](https://claude.ai/code/artifact/654e44ad-30c3-4d85-8438-3b25db900553) —
+  技術選定と PHASE 0〜3 の計画
+- [画面モックアップ](https://claude.ai/code/artifact/efb3f686-591c-4754-bf09-308877fcbbf6) —
+  7画面。編集して Save すると新しい版が公開される

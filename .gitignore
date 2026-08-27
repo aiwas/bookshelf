@@ -28,3 +28,8 @@ dist-ssr
 # Python
 __pycache__/
 *.pyc
+.vercel
+.env*
+
+# 画面モックアップは Artifact 側が原本（README 参照）
+design/
