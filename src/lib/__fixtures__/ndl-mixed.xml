@@ -1,0 +1,155 @@
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:openSearch="http://a9.com/-/spec/opensearchrss/1.0/" xmlns:dcndl="http://ndl.go.jp/dcndl/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" version="2.0">
+  <channel>
+    <title>9781234567897 - 国立国会図書館サーチ OpenSearch</title>
+    <link>https://ios-v2-prod-eks-alb.ndlsearch.ndl.go.jp/api/opensearch?isbn=9781234567897</link>
+    <description>Search results for isbn=9781234567897</description>
+    <language>ja</language>
+    <openSearch:totalResults>6</openSearch:totalResults>
+    <openSearch:startIndex>1</openSearch:startIndex>
+    <openSearch:itemsPerPage>200</openSearch:itemsPerPage>
+    <item>
+      <title>Climate change and food security in Eastern Europe : scenario report</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I000011290963</link>
+      <description><![CDATA[<p>Office of the Co-ordinator of Economic and Environmental Activities of the OSCE,2011,<p><ul><li>タイトル：Climate change and food security in Eastern Europe : scenario report</li><li>責任表示：Achim Maas with contributions of Raul Daussa and Tamara Kutonova.</li></ul>]]></description>
+      <author>欧州安全保障協力機構,Achim Maas with contributions of Raul Daussa and Tamara Kutonova.</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I000011290963</guid>
+      <pubDate>Wed, 21 Oct 2015 19:07:56 +0900</pubDate>
+      <dc:title>Climate change and food security in Eastern Europe : scenario report</dc:title>
+      <dc:creator>欧州安全保障協力機構</dc:creator>
+      <dcndl:creatorTranscription>オウシュウ アンゼン ホショウ キョウリョク キコウ</dcndl:creatorTranscription>
+      <dc:publisher>Office of the Co-ordinator of Economic and Environmental Activities of the OSCE</dc:publisher>
+      <dcndl:publicationPlace>DE</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2011</dc:date>
+      <dcterms:issued>2011.</dcterms:issued>
+      <dc:extent>50 p.</dc:extent>
+      <dc:identifier xsi:type="dcndl:ErrorISBN">1234567890</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">000011290963</dc:identifier>
+      <dc:subject xsi:type="dcndl:NDLC">A162</dc:subject>
+      <rdfs:seeAlso rdf:resource="https://ndlsearch.ndl.go.jp/books/R100000002-I000011290963"/>
+      <dc:description> 2011</dc:description>
+    </item>
+    <item>
+      <title>Farmworkers : : a social and economic history 1770-1980 /</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000001-I13111340005342</link>
+      <description><![CDATA[<p>Batsford,,071344391X<p><ul><li>タイトル：Farmworkers : : a social and economic history 1770-1980 /</li><li>NDC(10)：612.3</li></ul>]]></description>
+      <author/>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000001-I13111340005342</guid>
+      <pubDate>Fri, 7 Jul 2023 12:00:00 +0900</pubDate>
+      <dc:title>Farmworkers : : a social and economic history 1770-1980 /</dc:title>
+      <dc:publisher>Batsford,</dc:publisher>
+      <dcterms:issued>1988.</dcterms:issued>
+      <dc:extent>302 p. : ; 24 cm.</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">071344391X</dc:identifier>
+      <dc:identifier xsi:type="dcndl:OCLCNO">0023478823</dc:identifier>
+      <dc:subject xsi:type="dcndl:NDC10">612.3</dc:subject>
+      <rdfs:seeAlso rdf:resource="https://catalog.library.metro.tokyo.lg.jp/winj/opac/switch-detail-iccap.do?bibid=1340005342"/>
+      <rdfs:seeAlso rdf:resource="https://library.affrc.go.jp/api/QQ00120845"/>
+      <dc:description/>
+    </item>
+    <item>
+      <title>Holocène pour mémoire</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000136-I1971430859775090719</link>
+      <description><![CDATA[<p>Éditions du Petit véhicule,2014,9781234567897<p><ul><li>タイトル：Holocène pour mémoire</li><li>責任表示：Hervé Pierre Lambert ; illustrations Guy Roussille</li></ul>]]></description>
+      <author>Lambert, Hervé Pierre,Roussille, Guy,Hervé Pierre Lambert ; illustrations Guy Roussille</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000136-I1971430859775090719</guid>
+      <pubDate>Fri, 9 Jan 2026 11:13:45 +0900</pubDate>
+      <dc:title>Holocène pour mémoire</dc:title>
+      <dc:creator>Lambert, Hervé Pierre</dc:creator>
+      <dc:creator>Roussille, Guy</dc:creator>
+      <dc:publisher>Éditions du Petit véhicule</dc:publisher>
+      <dcndl:publicationPlace>fr</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2014</dc:date>
+      <dcterms:issued>2014</dcterms:issued>
+      <dc:identifier xsi:type="dcndl:ISBN">9781234567897</dc:identifier>
+      <dc:identifier xsi:type="dcndl:ISBN13">9781234567897</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NIIBibID">BB27278177</dc:identifier>
+      <dc:description>"Chiendents no 52"--Last page</dc:description>
+      <rdfs:seeAlso rdf:resource="https://ci.nii.ac.jp/ncid/BB27278177"/>
+      <dc:description> 2014</dc:description>
+    </item>
+    <item>
+      <title>Laporan hasil penelitian pembinaan kehidupan beragama lanjut usia di panti-panti jompo : pembinaan kehidupan beragama lanjut usia pada panti-panti sosial di Indonesia</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I000011240922</link>
+      <description><![CDATA[<p>Departemen Agama RI, Badan Litbang dan Diklat, Puslitbang Kehidupan Keagamaan,2008,<p><ul><li>タイトル：Laporan hasil penelitian pembinaan kehidupan beragama lanjut usia di panti-panti jompo : pembinaan kehidupan beragama lanjut usia pada panti-panti sosial di Indonesia</li><li>責任表示：oleh Tim pelaksana.</li></ul>]]></description>
+      <author>oleh Tim pelaksana.</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I000011240922</guid>
+      <pubDate>Fri, 21 Feb 2025 21:42:12 +0900</pubDate>
+      <dc:title>Laporan hasil penelitian pembinaan kehidupan beragama lanjut usia di panti-panti jompo : pembinaan kehidupan beragama lanjut usia pada panti-panti sosial di Indonesia</dc:title>
+      <dc:publisher>Departemen Agama RI, Badan Litbang dan Diklat, Puslitbang Kehidupan Keagamaan</dc:publisher>
+      <dcndl:publicationPlace>ID</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2008</dc:date>
+      <dcterms:issued>2008.</dcterms:issued>
+      <dc:extent>ix, 559 pages</dc:extent>
+      <dc:identifier xsi:type="dcndl:ErrorISBN">123456789X</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">000011240922</dc:identifier>
+      <dc:identifier xsi:type="dcndl:USMARCNO">2011318045</dc:identifier>
+      <dc:subject xsi:type="dcndl:NDLC">EG51</dc:subject>
+      <dc:subject xsi:type="dcterms:LCC">MLCSE 2011/02091 (H)</dc:subject>
+      <dc:description>出版</dc:description>
+      <rdfs:seeAlso rdf:resource="https://ndlsearch.ndl.go.jp/books/R100000002-I000011240922"/>
+      <dc:description> 2008</dc:description>
+    </item>
+    <item>
+      <title>Ola uz sola</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I023645538</link>
+      <description><![CDATA[<p>Liels un mazs,2010,9781234567897<p><ul><li>タイトル：Ola uz sola</li><li>責任表示：Aivars Neibarts,Mākslinieks Jānis Blanks.</li></ul>]]></description>
+      <author>Neibarts, Aivars, 1939-,Blanks, Jānis.,Aivars Neibarts,Mākslinieks Jānis Blanks.</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I023645538</guid>
+      <pubDate>Mon, 20 May 2024 19:05:17 +0900</pubDate>
+      <dc:title>Ola uz sola</dc:title>
+      <dc:creator>Neibarts, Aivars, 1939-</dc:creator>
+      <dc:creator>Blanks, Jānis.</dc:creator>
+      <dc:publisher>Liels un mazs</dc:publisher>
+      <dcndl:publicationPlace>LV</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2010</dc:date>
+      <dcterms:issued>2010.</dcterms:issued>
+      <dc:extent>1 v.</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">9781234567897</dc:identifier>
+      <dc:identifier xsi:type="dcndl:ISBN13">9781234567897</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">023645538</dc:identifier>
+      <dc:identifier xsi:type="dcndl:OCLCNO">711801237</dc:identifier>
+      <dcndl:genre>児童図書</dcndl:genre>
+      <dcndl:genreTranscription>ジドウ トショ</dcndl:genreTranscription>
+      <dc:subject xsi:type="dcndl:NDLC">Y17</dc:subject>
+      <rdfs:seeAlso rdf:resource="https://ndlsearch.ndl.go.jp/books/R100000002-I023645538"/>
+      <rdfs:seeAlso rdf:resource="https://ci.nii.ac.jp/ncid/BC17182206"/>
+      <rdfs:seeAlso rdf:resource="https://ci.nii.ac.jp/ncid/BD12509791"/>
+      <dc:description> 2010</dc:description>
+    </item>
+    <item>
+      <title>Sejarah mentalitas Brebes</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I023827982</link>
+      <description><![CDATA[<p>Ombak,2009,<p><ul><li>タイトル：Sejarah mentalitas Brebes</li><li>責任表示：Sugeng Priyadi.</li></ul>]]></description>
+      <author>Priyadi, Sugeng, 1965-,Sugeng Priyadi.</author>
+      <category>図書</category>
+      <category>紙</category>
+      <guid isPermaLink="true">https://ndlsearch.ndl.go.jp/books/R100000002-I023827982</guid>
+      <pubDate>Fri, 2 Oct 2015 18:30:13 +0900</pubDate>
+      <dc:title>Sejarah mentalitas Brebes</dc:title>
+      <dc:creator>Priyadi, Sugeng, 1965-</dc:creator>
+      <dc:publisher>Ombak</dc:publisher>
+      <dcndl:publicationPlace>ID</dcndl:publicationPlace>
+      <dc:date xsi:type="dcterms:W3CDTF">2009</dc:date>
+      <dcterms:issued>2009.</dcterms:issued>
+      <dc:extent>xii, 202 p.</dc:extent>
+      <dc:identifier xsi:type="dcndl:ErrorISBN">978602833537</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">023827982</dc:identifier>
+      <dc:identifier xsi:type="dcndl:USMARCNO">2011318604</dc:identifier>
+      <dc:subject xsi:type="dcndl:NDLC">GE528</dc:subject>
+      <dc:subject xsi:type="dcterms:LCC">MLCSE 2012/04239 (D)</dc:subject>
+      <dc:description>Includes bibliographical references (p. 157-180) and index.</dc:description>
+      <rdfs:seeAlso rdf:resource="https://ndlsearch.ndl.go.jp/books/R100000002-I023827982"/>
+      <dc:description> 2009</dc:description>
+    </item>
+  </channel>
+</rss>

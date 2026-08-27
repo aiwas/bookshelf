@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fromNdlOpenSearch } from './ndl'
 import xml from './__fixtures__/ndl-opensearch.xml?raw'
+import mixed from './__fixtures__/ndl-mixed.xml?raw'
 
 /** item をひとつだけ持つ最小のレスポンスを組み立てる */
 function wrap(inner: string) {
@@ -72,5 +73,25 @@ describe('fromNdlOpenSearch', () => {
         ),
       ),
     ).toBeNull()
+  })
+
+  describe('NDL は無関係な本を混ぜて返してくる', () => {
+    // isbn= は完全一致フィルタではない。実際に存在しないISBNを投げると
+    // ISBN を持たない本や別の本が先頭に並び、目的の本は3件目にいた
+    it('期待するISBNを渡すと、それに一致する item を選ぶ', () => {
+      const book = fromNdlOpenSearch(mixed, '9781234567897')
+      expect(book?.isbn13).toBe('9781234567897')
+      expect(book?.title).toBe('Holocène pour mémoire')
+    })
+
+    it('期待するISBNが含まれていなければ null', () => {
+      expect(fromNdlOpenSearch(mixed, '9784274224546')).toBeNull()
+    })
+
+    it('期待するISBNを渡さなければ、ISBNを持つ最初の item を使う', () => {
+      // 先頭の item は ISBN を持たないので飛ばされる。2件目は ISBN-10 の
+      // 071344391X で、13桁に変換されて返る
+      expect(fromNdlOpenSearch(mixed)?.isbn13).toBe('9780713443912')
+    })
   })
 })

@@ -40,11 +40,8 @@ function pickFirst(xml: string, tag: string): string | null {
   return pickAll(xml, tag)[0] ?? null
 }
 
-export function fromNdlOpenSearch(xml: string): Book | null {
-  // 複数の版が返ることがある。最初の item を採る
-  const item = pickFirst(xml, 'item')
-  if (item === null) return null
-
+/** item ひとつを Book にする。ISBN と題名が揃わなければ null */
+function itemToBook(item: string): Book | null {
   // dc:identifier は ISBN 以外（NDLBibID, JPNO ...）も同じ要素名で並ぶため、
   // 型を見て ISBN のものだけを拾う
   const rawIsbn = /<dc:identifier[^>]*dcndl:ISBN[^>]*>([\s\S]*?)<\/dc:identifier>/.exec(item)?.[1]
@@ -71,4 +68,21 @@ export function fromNdlOpenSearch(xml: string): Book | null {
     coverUrl: null,
     source: 'ndl',
   }
+}
+
+/**
+ * @param expectedIsbn13 探している本のISBN。渡すとそれに一致する item を選ぶ。
+ *
+ * isbn= は完全一致フィルタではなく、一致しない本が先頭に並ぶことがある。
+ * 実際に未収録のISBNを投げたところ、ISBNを持たない本が1件目に来て、
+ * 目的の本は3件目にいた。期待するISBNが分かっているなら必ず渡すこと。
+ */
+export function fromNdlOpenSearch(xml: string, expectedIsbn13?: string): Book | null {
+  for (const item of pickAll(xml, 'item')) {
+    const book = itemToBook(item)
+    if (book === null) continue
+    if (expectedIsbn13 === undefined) return book
+    if (book.isbn13 === expectedIsbn13) return book
+  }
+  return null
 }
