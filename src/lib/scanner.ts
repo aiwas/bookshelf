@@ -1,4 +1,4 @@
-import { isIsbn13 } from './isbn'
+import { isIsbn13 } from './isbn.ts'
 
 /** 1フレームを受け取り、読み取れたコードを返すデコーダ */
 export type Decode<TFrame> = (frame: TFrame) => Promise<readonly string[]>

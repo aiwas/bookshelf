@@ -1,5 +1,5 @@
-import type { Book, BookSource } from './book'
-import { toIsbn13 } from './isbn'
+import type { Book, BookSource } from './book.ts'
+import { toIsbn13 } from './isbn.ts'
 
 export type FetchLike = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>
 

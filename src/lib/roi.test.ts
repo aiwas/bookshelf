@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centerBand } from './roi'
+import { centerBand } from './roi.ts'
 
 describe('centerBand', () => {
   it('映像の中央に帯を置く', () => {

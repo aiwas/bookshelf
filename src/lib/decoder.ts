@@ -1,12 +1,12 @@
 // この2行は順番が意味を持つ。nativeProbe を先に評価させる
-import { hasNativeBarcodeDetector } from './nativeProbe'
+import { hasNativeBarcodeDetector } from './nativeProbe.ts'
 import { prepareZXingModule } from 'barcode-detector/polyfill'
 
 // wasm は既定で jsdelivr から取得される。実機では初回スキャンが
 // ネットワーク待ちになるため、自前でバンドルして配信する
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url'
 
-import type { Decode } from './scanner'
+import type { Decode } from './scanner.ts'
 
 export type DecodeEngine = 'native' | 'wasm'
 

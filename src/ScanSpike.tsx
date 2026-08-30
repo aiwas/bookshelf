@@ -1,8 +1,8 @@
 import { For, Show, createSignal, onCleanup } from 'solid-js'
-import { isTorchSupported, openBackCamera, setTorch, stopStream } from './lib/camera'
-import { createBarcodeDecode, decodeEngine, prewarmDecoder } from './lib/decoder'
-import { centerBand } from './lib/roi'
-import { createScanner } from './lib/scanner'
+import { isTorchSupported, openBackCamera, setTorch, stopStream } from './lib/camera.ts'
+import { createBarcodeDecode, decodeEngine, prewarmDecoder } from './lib/decoder.ts'
+import { centerBand } from './lib/roi.ts'
+import { createScanner } from './lib/scanner.ts'
 
 /** 秒間およそ12回に間引く。毎フレーム回すと iPhone が発熱して処理も落ちる */
 const FRAME_INTERVAL_MS = 1000 / 12

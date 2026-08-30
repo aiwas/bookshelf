@@ -1,6 +1,6 @@
 import { render, screen } from '@solidjs/testing-library'
 import { describe, expect, it } from 'vitest'
-import ScanSpike from './ScanSpike'
+import ScanSpike from './ScanSpike.tsx'
 
 describe('ScanSpike', () => {
   it('スキャン開始前は開始ボタンと空の状態を出す', () => {

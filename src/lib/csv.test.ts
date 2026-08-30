@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { booksToCsv, toCsv } from './csv'
-import type { Book } from './book'
+import { booksToCsv, toCsv } from './csv.ts'
+import type { Book } from './book.ts'
 
 describe('toCsv', () => {
   it('ヘッダと行を CRLF で並べる', () => {

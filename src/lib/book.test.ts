@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromOpenBd, maruzenJunkudoUrl, normalizePersonName } from './book'
+import { fromOpenBd, maruzenJunkudoUrl, normalizePersonName } from './book.ts'
 import openbd from './__fixtures__/openbd.json'
 
 const [refactoring, readableCode] = openbd

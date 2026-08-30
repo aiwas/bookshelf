@@ -1,4 +1,4 @@
-import type { Book } from './book'
+import type { Book } from './book.ts'
 
 export type CsvValue = string | number | null | undefined
 

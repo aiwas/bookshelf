@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_PROVIDERS, ndlProvider, openBdProvider } from './providers'
-import { createBookResolver } from './resolver'
+import { DEFAULT_PROVIDERS, ndlProvider, openBdProvider } from './providers.ts'
+import { createBookResolver } from './resolver.ts'
 import openbdFixture from './__fixtures__/openbd.json'
 import ndlXml from './__fixtures__/ndl-opensearch.xml?raw'
 

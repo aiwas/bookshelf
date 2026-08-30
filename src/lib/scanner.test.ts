@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createScanner } from './scanner'
+import { createScanner } from './scanner.ts'
 
 const TS = '9784873119045' // プログラミングTypeScript
 const DP = '9784274226298' // 達人プログラマー

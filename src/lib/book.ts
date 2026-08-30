@@ -1,4 +1,4 @@
-import { isIsbn13 } from './isbn'
+import { isIsbn13 } from './isbn.ts'
 
 export type BookSource = 'openbd' | 'ndl' | 'google' | 'manual'
 

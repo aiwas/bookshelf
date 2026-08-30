@@ -1,6 +1,6 @@
-import type { Book } from './book'
-import { normalizePersonName } from './book'
-import { toIsbn13 } from './isbn'
+import type { Book } from './book.ts'
+import { normalizePersonName } from './book.ts'
+import { toIsbn13 } from './isbn.ts'
 
 /**
  * 国会図書館サーチ OpenSearch のレスポンスを Book に潰す。

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromNdlOpenSearch } from './ndl'
+import { fromNdlOpenSearch } from './ndl.ts'
 import xml from './__fixtures__/ndl-opensearch.xml?raw'
 import mixed from './__fixtures__/ndl-mixed.xml?raw'
 

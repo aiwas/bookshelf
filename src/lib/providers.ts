@@ -1,7 +1,7 @@
-import { fromOpenBd } from './book'
-import { fromNdlOpenSearch } from './ndl'
-import type { BookProvider } from './resolver'
-import { httpProvider } from './resolver'
+import { fromOpenBd } from './book.ts'
+import { fromNdlOpenSearch } from './ndl.ts'
+import type { BookProvider } from './resolver.ts'
+import { httpProvider } from './resolver.ts'
 
 /**
  * 書誌を引ける相手の一覧。

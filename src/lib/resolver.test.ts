@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Book } from './book'
-import type { BookProvider } from './resolver'
-import { createBookResolver, httpProvider } from './resolver'
+import type { Book } from './book.ts'
+import type { BookProvider } from './resolver.ts'
+import { createBookResolver, httpProvider } from './resolver.ts'
 
 const book: Book = {
   isbn13: '9784274224546',

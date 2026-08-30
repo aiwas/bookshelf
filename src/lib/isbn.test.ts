@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isIsbn13, toIsbn13 } from './isbn'
+import { isIsbn13, toIsbn13 } from './isbn.ts'
 
 describe('isIsbn13', () => {
   it('正しいISBNを通す', () => {
