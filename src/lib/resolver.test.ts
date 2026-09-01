@@ -190,3 +190,46 @@ describe('httpProvider', () => {
     expect(await provider.lookup('9784274224546', c)).toBeNull()
   })
 })
+
+describe('プロバイダごとの制限時間', () => {
+  const spySignal = () => vi.fn((_timeoutMs: number) => new AbortController().signal)
+
+  it('指定が無ければ既定値を使う', async () => {
+    const createSignal = spySignal()
+    await createBookResolver({
+      providers: [stub('openbd', null)],
+      fetch: neverCalledFetch,
+      timeoutMs: 5000,
+      createSignal,
+    }).resolve('9784274224546')
+
+    expect(createSignal).toHaveBeenCalledWith(5000)
+  })
+
+  it('プロバイダが持つ制限時間を優先する', async () => {
+    // 国会図書館サーチは初回クエリに6〜14秒かかることがある
+    const createSignal = spySignal()
+    const slow = { ...stub('ndl', null), timeoutMs: 20000 }
+
+    await createBookResolver({
+      providers: [slow],
+      fetch: neverCalledFetch,
+      timeoutMs: 5000,
+      createSignal,
+    }).resolve('9784274224546')
+
+    expect(createSignal).toHaveBeenCalledWith(20000)
+  })
+
+  it('プロバイダごとに別々の制限時間を渡す', async () => {
+    const createSignal = spySignal()
+    await createBookResolver({
+      providers: [stub('openbd', null), { ...stub('ndl', null), timeoutMs: 20000 }],
+      fetch: neverCalledFetch,
+      timeoutMs: 5000,
+      createSignal,
+    }).resolve('9784274224546')
+
+    expect(createSignal.mock.calls.map((c) => c[0])).toEqual([5000, 20000])
+  })
+})

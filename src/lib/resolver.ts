@@ -16,6 +16,8 @@ export interface ProviderContext {
  */
 export interface BookProvider {
   readonly name: BookSource
+  /** このプロバイダだけの制限時間。相手の速さは揃わないので個別に決められる */
+  readonly timeoutMs?: number
   lookup(isbn13: string, ctx: ProviderContext): Promise<Book | null>
 }
 
@@ -37,8 +39,10 @@ export interface ResolverOptions {
   /** 前から順に試す。並び順がそのまま優先順位 */
   providers: readonly BookProvider[]
   fetch?: FetchLike
-  /** 1プロバイダあたりの制限時間 */
+  /** 1プロバイダあたりの既定の制限時間。プロバイダ側の指定が優先される */
   timeoutMs?: number
+  /** 差し替え可能にしてあるのはテストのため */
+  createSignal?: (timeoutMs: number) => AbortSignal
 }
 
 /**
@@ -51,9 +55,11 @@ export function httpProvider(config: {
   name: BookSource
   url: (isbn13: string) => string
   parse: (body: string, isbn13: string) => Book | null
+  timeoutMs?: number
 }): BookProvider {
   return {
     name: config.name,
+    timeoutMs: config.timeoutMs,
     async lookup(isbn13, ctx) {
       const response = await ctx.fetch(config.url(isbn13), { signal: ctx.signal })
 
@@ -77,7 +83,8 @@ export function httpProvider(config: {
  */
 export function createBookResolver(options: ResolverOptions) {
   const doFetch = options.fetch ?? ((url, init) => fetch(url, init))
-  const timeoutMs = options.timeoutMs ?? 5000
+  const defaultTimeoutMs = options.timeoutMs ?? 5000
+  const createSignal = options.createSignal ?? ((ms: number) => AbortSignal.timeout(ms))
 
   return {
     async resolve(input: string): Promise<ResolveResult> {
@@ -89,7 +96,7 @@ export function createBookResolver(options: ResolverOptions) {
         try {
           const book = await provider.lookup(isbn13, {
             fetch: doFetch,
-            signal: AbortSignal.timeout(timeoutMs),
+            signal: createSignal(provider.timeoutMs ?? defaultTimeoutMs),
           })
 
           if (book === null) {
