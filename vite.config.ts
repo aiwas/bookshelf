@@ -10,6 +10,9 @@ export default defineConfig({
     conditions: ['development', 'browser'],
   },
   test: {
+    // supabase/functions/*/lib は src/lib へのシンボリックリンクなので、
+    // 既定の探索範囲のままだと同じテストを二重に拾ってしまう
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
