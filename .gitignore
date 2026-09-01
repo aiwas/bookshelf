@@ -33,3 +33,6 @@ __pycache__/
 
 # 画面モックアップは Artifact 側が原本（README 参照）
 design/
+
+# Supabase CLI の作業ファイル
+supabase/.temp/
