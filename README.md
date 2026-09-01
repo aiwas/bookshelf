@@ -55,7 +55,11 @@ src/lib/scanner.ts     カメラを知らないスキャナコア。デコーダ
 src/lib/roi.ts         映像中央の帯を切り出す矩形の計算
 src/lib/decoder.ts     barcode-detector のアダプタ。wasm の自前配信も担う
 src/lib/camera.ts      getUserMedia とライト（Android のみ）
-src/ScanSpike.tsx      スパイク画面
+src/lib/shelf.ts       読み取り結果の一括解決と本棚への追加
+src/lib/api.ts         Supabase 側の問い合わせ
+src/ScanScreen.tsx     スキャン画面
+src/ReviewScreen.tsx   一括登録画面
+supabase/              マイグレーションと Edge Function
 ```
 
 ### テストの方針

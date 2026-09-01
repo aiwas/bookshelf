@@ -211,3 +211,95 @@ body {
   border-color: var(--border);
   cursor: default;
 }
+
+/* ---- 一括登録 ---- */
+.linklike {
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  min-height: 44px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.notice {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--ink-2);
+  background: var(--accent-weak);
+  border-bottom: 1px solid var(--border);
+}
+
+.outcome {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-weak);
+}
+
+.outcome p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.outcome .sub {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.warnish {
+  color: var(--warn);
+}
+
+.review-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.review-row.dropped {
+  opacity: 0.45;
+}
+
+.check {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.review-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.review-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.review-title.missing {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.review-sub {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.review-isbn {
+  font-size: 11px;
+  color: var(--muted);
+}

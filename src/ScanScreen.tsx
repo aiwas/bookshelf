@@ -12,7 +12,12 @@ interface Hit {
   atMs: number
 }
 
-export default function ScanSpike() {
+export interface ScanScreenProps {
+  /** 読み取ったISBNを持って一括登録へ進む */
+  onReview: (isbns: readonly string[]) => void
+}
+
+export default function ScanScreen(props: ScanScreenProps) {
   const [error, setError] = createSignal<string>()
   const [preparing, setPreparing] = createSignal(false)
   const [running, setRunning] = createSignal(false)
@@ -206,8 +211,16 @@ export default function ScanSpike() {
           <button type="button" class="btn outline" onClick={reset}>
             リセット
           </button>
-          <button type="button" class="btn outline" onClick={stop}>
-            停止
+          <button
+            type="button"
+            class="btn primary"
+            disabled={hits().length === 0}
+            onClick={() => {
+              stop()
+              props.onReview(hits().map((hit) => hit.isbn))
+            }}
+          >
+            一括登録へ ({hits().length})
           </button>
         </Show>
       </footer>
