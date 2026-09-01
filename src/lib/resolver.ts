@@ -1,7 +1,7 @@
 import type { Book, BookSource } from './book.ts'
 import { toIsbn13 } from './isbn.ts'
 
-export type FetchLike = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>
+export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>
 
 export interface ProviderContext {
   fetch: FetchLike
