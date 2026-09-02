@@ -1,0 +1,108 @@
+import { render, screen, waitFor } from '@solidjs/testing-library'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import ShelfScreen from './ShelfScreen.tsx'
+import type { ShelfDeps } from './ShelfScreen.tsx'
+import type { ShelfEntry } from './lib/shelf.ts'
+
+function entry(itemId: string, title: string, over: Partial<ShelfEntry> = {}): ShelfEntry {
+  return {
+    itemId,
+    status: 'unread',
+    addedAt: '2026-09-01T00:00:00Z',
+    ...over,
+    book: {
+      id: `book-${itemId}`,
+      isbn13: '9784873115658',
+      title,
+      authors: ['著者'],
+      publisher: 'オーム社',
+      publishedYear: 2012,
+      coverUrl: null,
+      purchaseUrl: null,
+    },
+  }
+}
+
+const SHELF = [
+  entry('i1', 'リーダブルコード'),
+  entry('i2', '達人プログラマー', { status: 'read' }),
+  entry('i3', 'SQLアンチパターン', { status: 'lent' }),
+]
+
+function deps(overrides: Partial<ShelfDeps> = {}): ShelfDeps {
+  return { list: async () => SHELF, ...overrides }
+}
+
+const noop = () => {}
+
+describe('ShelfScreen', () => {
+  it('本棚の本を並べる', async () => {
+    render(() => <ShelfScreen onScan={noop} deps={deps()} />)
+
+    expect(await screen.findByText('リーダブルコード')).toBeInTheDocument()
+    expect(screen.getByText('達人プログラマー')).toBeInTheDocument()
+    expect(screen.getByText('SQLアンチパターン')).toBeInTheDocument()
+  })
+
+  it('打った語で絞り込む', async () => {
+    render(() => <ShelfScreen onScan={noop} deps={deps()} />)
+
+    await screen.findByText('リーダブルコード')
+    await userEvent.type(screen.getByRole('searchbox'), 'SQL')
+
+    expect(screen.getByText('SQLアンチパターン')).toBeInTheDocument()
+    expect(screen.queryByText('リーダブルコード')).not.toBeInTheDocument()
+  })
+
+  it('ステータスのチップで絞り込む', async () => {
+    render(() => <ShelfScreen onScan={noop} deps={deps()} />)
+
+    await screen.findByText('リーダブルコード')
+    await userEvent.click(screen.getByRole('button', { name: /読了/ }))
+
+    expect(screen.getByText('達人プログラマー')).toBeInTheDocument()
+    expect(screen.queryByText('リーダブルコード')).not.toBeInTheDocument()
+  })
+
+  it('チップに件数を出す', async () => {
+    render(() => <ShelfScreen onScan={noop} deps={deps()} />)
+
+    expect(await screen.findByRole('button', { name: 'すべて 3' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '積読 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '貸出中 1' })).toBeInTheDocument()
+  })
+
+  it('1冊も無ければスキャンに誘う', async () => {
+    render(() => <ShelfScreen onScan={noop} deps={deps({ list: async () => [] })} />)
+
+    expect(await screen.findByText(/まだ1冊も登録されていません/)).toBeInTheDocument()
+  })
+
+  it('絞り込んだ結果が空なら本棚が空だとは言わない', async () => {
+    render(() => <ShelfScreen onScan={noop} deps={deps()} />)
+
+    await screen.findByText('リーダブルコード')
+    await userEvent.type(screen.getByRole('searchbox'), '園芸')
+
+    expect(screen.getByText(/見つかりませんでした/)).toBeInTheDocument()
+    expect(screen.queryByText(/まだ1冊も登録されていません/)).not.toBeInTheDocument()
+  })
+
+  it('読み込みに失敗したら理由を出す', async () => {
+    const list = async () => {
+      throw new Error('permission denied')
+    }
+    render(() => <ShelfScreen onScan={noop} deps={deps({ list })} />)
+
+    await waitFor(() => expect(screen.getByText(/permission denied/)).toBeInTheDocument())
+  })
+
+  it('スキャンのボタンで読み取りに進む', async () => {
+    const onScan = vi.fn()
+    render(() => <ShelfScreen onScan={onScan} deps={deps()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'スキャンする' }))
+    expect(onScan).toHaveBeenCalled()
+  })
+})
