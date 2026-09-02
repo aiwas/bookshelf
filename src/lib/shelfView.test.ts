@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { ShelfEntry } from './shelf.ts'
-import { countByStatus, coverTint, filterShelf, normalizeForSearch } from './shelfView.ts'
+import {
+  STATUS_LABELS,
+  countByStatus,
+  coverTint,
+  filledStars,
+  filterShelf,
+  formatAddedAt,
+  normalizeForSearch,
+} from './shelfView.ts'
 
 function entry(overrides: Partial<ShelfEntry> & Partial<ShelfEntry['book']> = {}): ShelfEntry {
   const { itemId, status, addedAt, ...book } = overrides as Record<string, unknown>
@@ -8,6 +16,10 @@ function entry(overrides: Partial<ShelfEntry> & Partial<ShelfEntry['book']> = {}
     itemId: (itemId as string) ?? 'item-1',
     status: (status as ShelfEntry['status']) ?? 'unread',
     addedAt: (addedAt as string) ?? '2026-09-01T00:00:00Z',
+    memo: null,
+    rating: null,
+    location: null,
+    tags: [],
     book: {
       id: 'book-1',
       isbn13: '9784873115658',
@@ -115,5 +127,48 @@ describe('coverTint', () => {
 
   it('空のタイトルでも色を返す', () => {
     expect(coverTint('')).toMatch(/^#[0-9a-f]{6}$/)
+  })
+})
+
+describe('STATUS_LABELS', () => {
+  it('全ステータスに日本語の名前がある', () => {
+    expect(STATUS_LABELS).toEqual({
+      unread: '積読',
+      reading: '読書中',
+      read: '読了',
+      lent: '貸出中',
+    })
+  })
+})
+
+describe('formatAddedAt', () => {
+  it('その土地の日付にして返す', () => {
+    expect(formatAddedAt('2026-08-12T03:00:00Z', 'Asia/Tokyo')).toBe('2026-08-12')
+  })
+
+  it('日付をまたぐ時刻でも土地の側で数える', () => {
+    // UTC では 8/11 だが、日本ではもう 8/12 になっている
+    expect(formatAddedAt('2026-08-11T20:00:00Z', 'Asia/Tokyo')).toBe('2026-08-12')
+    expect(formatAddedAt('2026-08-11T20:00:00Z', 'UTC')).toBe('2026-08-11')
+  })
+
+  it('日付として読めない値なら空にする', () => {
+    expect(formatAddedAt('', 'Asia/Tokyo')).toBe('')
+    expect(formatAddedAt('きのう', 'Asia/Tokyo')).toBe('')
+  })
+})
+
+describe('filledStars', () => {
+  it('評価のぶんだけ塗った星を5つ返す', () => {
+    expect(filledStars(4)).toEqual([true, true, true, true, false])
+  })
+
+  it('評価が無ければ全部空にする', () => {
+    expect(filledStars(null)).toEqual([false, false, false, false, false])
+  })
+
+  it('範囲の外の値でも5つに収める', () => {
+    expect(filledStars(9)).toEqual([true, true, true, true, true])
+    expect(filledStars(-1)).toEqual([false, false, false, false, false])
   })
 })

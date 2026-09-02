@@ -69,3 +69,44 @@ export function coverTint(title: string): string {
   for (const char of title) hash = (hash * 31 + char.codePointAt(0)!) >>> 0
   return TINTS[hash % TINTS.length]
 }
+
+export const STATUS_LABELS: Record<ShelfStatus, string> = {
+  unread: '積読',
+  reading: '読書中',
+  read: '読了',
+  lent: '貸出中',
+}
+
+/**
+ * 登録日を YYYY-MM-DD にする。
+ *
+ * added_at は UTC で入っているので、そのまま切ると日本の夜に登録した本が
+ * 前日になる。読む人のいる土地で日付に直す。タイムゾーンを引数にしてあるのは
+ * テストを実行環境に左右されないようにするため。
+ */
+export function formatAddedAt(
+  iso: string,
+  timeZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
+): string {
+  const at = new Date(iso)
+  if (Number.isNaN(at.getTime())) return ''
+
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(at)
+
+  const of = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? ''
+  return `${of('year')}-${of('month')}-${of('day')}`
+}
+
+export const MAX_RATING = 5
+
+/** 星の並び。塗るものを true にした MAX_RATING 個の配列 */
+export function filledStars(rating: number | null): boolean[] {
+  const filled = rating === null ? 0 : Math.min(Math.max(Math.trunc(rating), 0), MAX_RATING)
+  return Array.from({ length: MAX_RATING }, (_, index) => index < filled)
+}

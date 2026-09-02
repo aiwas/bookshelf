@@ -16,5 +16,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // 日付の表示は実行環境のタイムゾーンで変わる。どこで走らせても
+    // 同じ結果になるように固定する
+    env: { TZ: 'Asia/Tokyo' },
   },
 })
