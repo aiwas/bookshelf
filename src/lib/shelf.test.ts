@@ -127,6 +127,10 @@ describe('listShelf', () => {
       id: 'item-1',
       status: 'unread',
       added_at: '2026-09-01T00:00:00Z',
+      memo: null,
+      rating: null,
+      location: null,
+      tags: [],
       books: {
         id: 'book-1',
         isbn13: READABLE_ISBN,
@@ -149,9 +153,27 @@ describe('listShelf', () => {
         itemId: 'item-1',
         status: 'unread',
         addedAt: '2026-09-01T00:00:00Z',
+        memo: null,
+        rating: null,
+        location: null,
+        tags: [],
         book: { ...READABLE, purchaseUrl: null },
       },
     ])
+  })
+
+  it('メモや評価も一緒に持ってくる', async () => {
+    const list = async () => [
+      row({ memo: '4章から再読', rating: 4, location: 'リビング上段', tags: ['技術書'] }),
+    ]
+
+    const [entry] = await listShelf({ list })
+    expect(entry).toMatchObject({
+      memo: '4章から再読',
+      rating: 4,
+      location: 'リビング上段',
+      tags: ['技術書'],
+    })
   })
 
   it('追加が新しい順に並べる', async () => {

@@ -60,9 +60,14 @@ export function resolveDeps(
   }
 }
 
-/** 本棚の中身。所有と書誌を1回の問い合わせで取る */
+/**
+ * 本棚の中身。所有と書誌を1回の問い合わせで取る。
+ *
+ * 1行の文字列リテラルのまま書く。連結すると supabase-js が列を読み取れず、
+ * 戻り値の型が崩れる。
+ */
 const SHELF_SELECT =
-  'id, status, added_at, books(id, isbn13, title, authors, publisher, published_year, cover_url, purchase_url)'
+  'id, status, added_at, memo, rating, location, tags, books(id, isbn13, title, authors, publisher, published_year, cover_url, purchase_url)'
 
 export function listDeps(client: Client, libraryId: string): ListDeps {
   return {

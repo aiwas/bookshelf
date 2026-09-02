@@ -19,6 +19,11 @@ export interface ShelfEntry {
   itemId: string
   status: ShelfStatus
   addedAt: string
+  /** 以下は本人だけのもの。公開ビューには出さない */
+  memo: string | null
+  rating: number | null
+  location: string | null
+  tags: string[]
   book: ResolvedBook
 }
 
@@ -37,6 +42,10 @@ export interface ShelfRow {
   id: string
   status: string
   added_at: string
+  memo: string | null
+  rating: number | null
+  location: string | null
+  tags: string[]
   books: ShelfBookRow | null
 }
 
@@ -69,6 +78,10 @@ export async function listShelf(deps: ListDeps): Promise<ShelfEntry[]> {
       itemId: row.id,
       status: toStatus(row.status),
       addedAt: row.added_at,
+      memo: row.memo,
+      rating: row.rating,
+      location: row.location,
+      tags: row.tags,
       book: {
         id: row.books.id,
         isbn13: row.books.isbn13,
