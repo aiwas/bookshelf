@@ -414,6 +414,19 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .cover {
@@ -453,4 +466,146 @@ body {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* 本の詳細 */
+
+.detail {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.hero {
+  display: flex;
+  gap: 14px;
+}
+
+.hero-cover {
+  flex: none;
+  width: 96px;
+}
+
+.hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.hero-authors {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.hero-isbn {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.badge {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-weak);
+  border-radius: 999px;
+}
+
+.badge.muted {
+  color: var(--ink-2);
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+
+.block {
+  margin-top: 22px;
+}
+
+.block-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.stars {
+  display: flex;
+  gap: 2px;
+}
+
+.memo {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+
+.empty-value {
+  color: var(--muted);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+}
+
+.field {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.field:first-child {
+  border-top: 1px solid var(--border);
+}
+
+.field-label {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field-value {
+  font-size: 14px;
+  color: var(--ink);
+  text-align: right;
+}
+
+.buylink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  margin-top: 22px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
