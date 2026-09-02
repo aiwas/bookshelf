@@ -1,0 +1,16 @@
+# Vercel は .gitignore を読まないため、ここで改めて除外する。
+# node_modules / .git / .env.local / .vercel などは Vercel 側が自動で除外する。
+
+# ビルド成果物。Vercel 側で作り直されるので運ぶ意味がない（1.4MB、大半は wasm）
+dist
+
+# Supabase のマイグレーションと Edge Function。Vite のビルドには使わない。
+# functions/resolve-book/lib は src/lib へのシンボリックリンクなので、
+# 含めると同じソースを二重に運ぶことにもなる
+supabase
+
+# テストとフィクスチャ。本番のバンドルには入らない
+**/*.test.ts
+**/*.test.tsx
+src/lib/__fixtures__
+src/test
