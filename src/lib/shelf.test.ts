@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { addToShelf, resolveScanned } from './shelf.ts'
-import type { ResolvedBook } from './shelf.ts'
+import { addToShelf, listShelf, resolveScanned } from './shelf.ts'
+import type { ResolvedBook, ShelfRow } from './shelf.ts'
 
 const READABLE_ISBN = '9784873115658'
 const PRAGMATIC_ISBN = '9784274226298'
@@ -118,5 +118,70 @@ describe('addToShelf', () => {
 
     expect(result.added).toBe(1)
     expect(result.failed).toEqual([{ bookId: 'book-2', message: 'permission denied' }])
+  })
+})
+
+describe('listShelf', () => {
+  function row(overrides: Partial<ShelfRow> = {}): ShelfRow {
+    return {
+      id: 'item-1',
+      status: 'unread',
+      added_at: '2026-09-01T00:00:00Z',
+      books: {
+        id: 'book-1',
+        isbn13: READABLE_ISBN,
+        title: 'リーダブルコード',
+        authors: ['Dustin Boswell'],
+        publisher: 'オーム社',
+        published_year: 2012,
+        cover_url: null,
+        purchase_url: null,
+      },
+      ...overrides,
+    }
+  }
+
+  it('items と books を組にして返す', async () => {
+    const shelf = await listShelf({ list: async () => [row()] })
+
+    expect(shelf).toEqual([
+      {
+        itemId: 'item-1',
+        status: 'unread',
+        addedAt: '2026-09-01T00:00:00Z',
+        book: { ...READABLE, purchaseUrl: null },
+      },
+    ])
+  })
+
+  it('追加が新しい順に並べる', async () => {
+    const list = async () => [
+      row({ id: 'old', added_at: '2026-08-01T00:00:00Z' }),
+      row({ id: 'new', added_at: '2026-09-01T00:00:00Z' }),
+    ]
+
+    const shelf = await listShelf({ list })
+    expect(shelf.map((e) => e.itemId)).toEqual(['new', 'old'])
+  })
+
+  it('同時に追加された本は書名順にする', async () => {
+    const at = '2026-09-01T00:00:00Z'
+    const list = async () => [
+      row({ id: 'i1', added_at: at, books: { ...row().books!, title: '達人プログラマー' } }),
+      row({ id: 'i2', added_at: at, books: { ...row().books!, title: 'あるじゃん' } }),
+    ]
+
+    const shelf = await listShelf({ list })
+    expect(shelf.map((e) => e.book.title)).toEqual(['あるじゃん', '達人プログラマー'])
+  })
+
+  it('書誌の取れなかった行は落とす', async () => {
+    const shelf = await listShelf({ list: async () => [row({ books: null })] })
+    expect(shelf).toEqual([])
+  })
+
+  it('見たことのないステータスは積読として扱う', async () => {
+    const shelf = await listShelf({ list: async () => [row({ status: 'donated' })] })
+    expect(shelf[0].status).toBe('unread')
   })
 })

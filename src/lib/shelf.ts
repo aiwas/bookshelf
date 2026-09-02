@@ -10,6 +10,84 @@ export interface ResolvedBook {
   purchaseUrl: string | null
 }
 
+/** items.status。マイグレーションの check 制約と対で維持する */
+export const SHELF_STATUSES = ['unread', 'reading', 'read', 'lent'] as const
+export type ShelfStatus = (typeof SHELF_STATUSES)[number]
+
+/** 本棚に並ぶ1冊。所有の事実（items）と書誌（books）を組にしたもの */
+export interface ShelfEntry {
+  itemId: string
+  status: ShelfStatus
+  addedAt: string
+  book: ResolvedBook
+}
+
+export interface ShelfBookRow {
+  id: string
+  isbn13: string | null
+  title: string
+  authors: string[]
+  publisher: string | null
+  published_year: number | null
+  cover_url: string | null
+  purchase_url: string | null
+}
+
+export interface ShelfRow {
+  id: string
+  status: string
+  added_at: string
+  books: ShelfBookRow | null
+}
+
+export interface ListDeps {
+  list: () => Promise<ShelfRow[]>
+}
+
+function toStatus(value: string): ShelfStatus {
+  // DB 側に新しいステータスが増えても画面が壊れないように、
+  // 知らない値は既定の「積読」に寄せる
+  return (SHELF_STATUSES as readonly string[]).includes(value)
+    ? (value as ShelfStatus)
+    : 'unread'
+}
+
+/**
+ * 本棚の中身を読み出す。
+ *
+ * 追加が新しい順に並べる。まとめて登録した本は added_at が同じになるので、
+ * そのときだけ書名で並べて、読み込むたびに順番が変わらないようにする。
+ */
+export async function listShelf(deps: ListDeps): Promise<ShelfEntry[]> {
+  const rows = await deps.list()
+
+  const entries: ShelfEntry[] = []
+  for (const row of rows) {
+    // 外部キーがあるので普通は欠けないが、欠けた行を並べても何も見せられない
+    if (row.books === null) continue
+    entries.push({
+      itemId: row.id,
+      status: toStatus(row.status),
+      addedAt: row.added_at,
+      book: {
+        id: row.books.id,
+        isbn13: row.books.isbn13,
+        title: row.books.title,
+        authors: row.books.authors,
+        publisher: row.books.publisher,
+        publishedYear: row.books.published_year,
+        coverUrl: row.books.cover_url,
+        purchaseUrl: row.books.purchase_url,
+      },
+    })
+  }
+
+  return entries.sort(
+    (a, b) =>
+      b.addedAt.localeCompare(a.addedAt) || a.book.title.localeCompare(b.book.title, 'ja'),
+  )
+}
+
 export interface ScanResult {
   isbn13: string
   book: ResolvedBook | null

@@ -1,5 +1,5 @@
 import type { Client } from './supabase.ts'
-import type { AddDeps, ResolveDeps, ResolvedBook } from './shelf.ts'
+import type { AddDeps, ListDeps, ResolveDeps, ResolvedBook } from './shelf.ts'
 
 /** 自分の本棚。いまは1人1つなので最初の1件を使う */
 export async function myLibraryId(client: Client): Promise<string> {
@@ -56,6 +56,25 @@ export function resolveDeps(
         throw error
       }
       return data?.book ? toResolvedBook(data.book) : null
+    },
+  }
+}
+
+/** 本棚の中身。所有と書誌を1回の問い合わせで取る */
+const SHELF_SELECT =
+  'id, status, added_at, books(id, isbn13, title, authors, publisher, published_year, cover_url, purchase_url)'
+
+export function listDeps(client: Client, libraryId: string): ListDeps {
+  return {
+    list: async () => {
+      // RLS でも自分の本棚に絞られるが、本棚が複数になったときに
+      // 黙って混ざらないよう明示しておく
+      const { data, error } = await client
+        .from('items')
+        .select(SHELF_SELECT)
+        .eq('library_id', libraryId)
+      if (error !== null) throw new Error(`本棚を読めませんでした: ${error.message}`)
+      return data
     },
   }
 }
