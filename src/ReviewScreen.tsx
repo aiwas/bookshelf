@@ -2,21 +2,38 @@ import { For, Show, createSignal, onMount } from 'solid-js'
 import { addDeps, myLibraryId, resolveDeps } from './lib/api.ts'
 import type { AddResult, ScanResult } from './lib/shelf.ts'
 import { addToShelf, resolveScanned } from './lib/shelf.ts'
-import { getSupabase } from './lib/supabase.ts'
+import { getSupabase, signIn } from './lib/supabase.ts'
 
 export interface ReviewDeps {
   resolve(isbns: readonly string[], onProgress: (done: number) => void): Promise<ScanResult[]>
   add(bookIds: readonly string[]): Promise<AddResult>
 }
 
-/** 本番の依存。Supabase を実際に叩く */
+/**
+ * 本番の依存。Supabase を実際に叩く。
+ *
+ * アカウントを作るのはここ。一括登録に入った時点で本を登録する意思が
+ * あるので、この画面に来て初めて匿名サインインする。書誌を引く Edge
+ * Function も JWT を要求するため、照会より前に済ませておく。
+ */
 export function supabaseReviewDeps(): ReviewDeps {
   return {
-    resolve: (isbns, onProgress) =>
-      resolveScanned(isbns, resolveDeps(getSupabase(), (done) => onProgress(done))),
+    resolve: async (isbns, onProgress) => {
+      await signIn()
+      return await resolveScanned(isbns, resolveDeps(getSupabase(), (done) => onProgress(done)))
+    },
     add: async (bookIds) => {
       const client = getSupabase()
-      return await addToShelf(await myLibraryId(client), bookIds, addDeps(client))
+      await signIn()
+
+      // サインインすればトリガが本棚を1つ作る。それでも無いなら異常なので、
+      // 黙って捨てずに知らせる
+      const libraryId = await myLibraryId(client)
+      if (libraryId === null) {
+        throw new Error('本棚が見つかりませんでした。読み込み直してください')
+      }
+
+      return await addToShelf(libraryId, bookIds, addDeps(client))
     },
   }
 }

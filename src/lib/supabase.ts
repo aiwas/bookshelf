@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types.ts'
 import { readSupabaseEnv } from './env.ts'
-import { ensureSession } from './session.ts'
+import { currentSession, ensureSession } from './session.ts'
 
 export type Client = SupabaseClient<Database>
 
@@ -28,7 +28,17 @@ export function getSupabase(): Client {
   return client
 }
 
-/** サインイン済みの状態を用意する。未サインインなら匿名で入る */
+/**
+ * サインイン済みの状態を用意する。未サインインなら匿名で入る。
+ *
+ * 呼ぶのは本を登録する段になってから。起動時に呼ぶと、ただ開いただけの
+ * 相手にまでアカウントと本棚の行ができてしまう。
+ */
 export async function signIn() {
   return await ensureSession(getSupabase().auth)
+}
+
+/** すでにサインインしているか。ここではアカウントを作らない */
+export async function isSignedIn(): Promise<boolean> {
+  return (await currentSession(getSupabase().auth)) !== null
 }

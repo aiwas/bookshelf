@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ensureSession } from './session.ts'
+import { currentSession, ensureSession } from './session.ts'
 
 interface FakeSession {
   userId: string
@@ -10,6 +10,41 @@ const fresh: FakeSession = { userId: 'newly-anonymous' }
 
 const ok = (session: FakeSession | null) => ({ data: { session }, error: null })
 const failed = (message: string) => ({ data: { session: null }, error: { message } })
+
+describe('currentSession', () => {
+  it('既にサインインしていればそのセッションを返す', async () => {
+    const signInAnonymously = vi.fn()
+    const session = await currentSession({
+      getSession: async () => ok(existing),
+      signInAnonymously,
+    })
+
+    expect(session).toBe(existing)
+    expect(signInAnonymously).not.toHaveBeenCalled()
+  })
+
+  it('サインインしていなければ null を返し、アカウントは作らない', async () => {
+    const signInAnonymously = vi.fn()
+    const session = await currentSession({
+      getSession: async () => ok(null),
+      signInAnonymously,
+    })
+
+    expect(session).toBeNull()
+    expect(signInAnonymously).not.toHaveBeenCalled()
+  })
+
+  it('保存されたセッションが壊れていても投げずに null を返す', async () => {
+    const signInAnonymously = vi.fn()
+    const session = await currentSession({
+      getSession: async () => failed('Invalid Refresh Token'),
+      signInAnonymously,
+    })
+
+    expect(session).toBeNull()
+    expect(signInAnonymously).not.toHaveBeenCalled()
+  })
+})
 
 describe('ensureSession', () => {
   it('既にセッションがあればそれを使う', async () => {

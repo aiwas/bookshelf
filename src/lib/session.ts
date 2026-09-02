@@ -13,20 +13,30 @@ export interface AnonymousAuth<S> {
 }
 
 /**
- * セッションを必ず1つ用意する。
+ * いま持っているセッション。無ければ null。
  *
- * 起動した時点で書き込み先の本棚が要るので、未サインインなら匿名で入る。
+ * ここではアカウントを作らない。ページを開いただけの相手（巡回してくる
+ * ボットを含む）にまで匿名ユーザーと本棚の行を作らせないため、
+ * サインインは本を登録する段になってから行う。
+ *
+ * 端末に残ったトークンが失効しているとエラーが返るが、それは
+ * 「サインインしていない」と同じことなので投げずに null を返す。
+ */
+export async function currentSession<S>(auth: AnonymousAuth<S>): Promise<S | null> {
+  const current = await auth.getSession()
+  if (current.error !== null) return null
+  return current.data.session
+}
+
+/**
+ * セッションを必ず1つ用意する。無ければ匿名で入る。
+ *
  * 匿名ユーザーには auth.users のトリガが本棚をひとつ作る。あとから
  * メールリンクで本アカウントへ昇格しても、蔵書はそのまま引き継がれる。
  */
 export async function ensureSession<S>(auth: AnonymousAuth<S>): Promise<S> {
-  const current = await auth.getSession()
-
-  // 端末に残ったトークンが失効している場合はエラーが返る。
-  // その場合も匿名サインインで復帰できるので、ここでは投げない
-  if (current.error === null && current.data.session !== null) {
-    return current.data.session
-  }
+  const existing = await currentSession(auth)
+  if (existing !== null) return existing
 
   const signedIn = await auth.signInAnonymously()
   if (signedIn.error !== null) {

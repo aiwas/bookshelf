@@ -4,7 +4,7 @@ import type { ShelfEntry, ShelfStatus } from './lib/shelf.ts'
 import { SHELF_STATUSES, listShelf } from './lib/shelf.ts'
 import type { StatusFilter } from './lib/shelfView.ts'
 import { STATUS_LABELS, countByStatus, coverTint, filterShelf } from './lib/shelfView.ts'
-import { getSupabase } from './lib/supabase.ts'
+import { getSupabase, isSignedIn } from './lib/supabase.ts'
 
 export interface ShelfDeps {
   list(): Promise<ShelfEntry[]>
@@ -14,8 +14,15 @@ export interface ShelfDeps {
 export function supabaseShelfDeps(): ShelfDeps {
   return {
     list: async () => {
+      // まだ一度も登録していない人には本棚そのものが無い。ここで
+      // アカウントを作らせず、空の本棚として見せる
+      if (!(await isSignedIn())) return []
+
       const client = getSupabase()
-      return await listShelf(listDeps(client, await myLibraryId(client)))
+      const libraryId = await myLibraryId(client)
+      if (libraryId === null) return []
+
+      return await listShelf(listDeps(client, libraryId))
     },
   }
 }

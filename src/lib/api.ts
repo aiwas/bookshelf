@@ -1,12 +1,17 @@
 import type { Client } from './supabase.ts'
 import type { AddDeps, ListDeps, ResolveDeps, ResolvedBook } from './shelf.ts'
 
-/** 自分の本棚。いまは1人1つなので最初の1件を使う */
-export async function myLibraryId(client: Client): Promise<string> {
+/**
+ * 自分の本棚。まだ無ければ null。いまは1人1つなので最初の1件を使う。
+ *
+ * 無いことを異常として扱わないのは、読み取り側にとっては「空の本棚」と
+ * 同じだから。端末にセッションが残っているのにサーバ側のアカウントが
+ * 消えている場合もここに来る。書き込み側だけが、無いことを問題にする。
+ */
+export async function myLibraryId(client: Client): Promise<string | null> {
   const { data, error } = await client.from('libraries').select('id').limit(1).maybeSingle()
   if (error !== null) throw new Error(`本棚を読めませんでした: ${error.message}`)
-  if (data === null) throw new Error('本棚が見つかりません。サインインし直してください')
-  return data.id
+  return data?.id ?? null
 }
 
 interface BookRow {
