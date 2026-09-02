@@ -10,6 +10,10 @@ function entry(itemId: string, title: string, over: Partial<ShelfEntry> = {}): S
     itemId,
     status: 'unread',
     addedAt: '2026-09-01T00:00:00Z',
+    memo: null,
+    rating: null,
+    location: null,
+    tags: [],
     ...over,
     book: {
       id: `book-${itemId}`,
@@ -38,7 +42,7 @@ const noop = () => {}
 
 describe('ShelfScreen', () => {
   it('本棚の本を並べる', async () => {
-    render(() => <ShelfScreen onScan={noop} deps={deps()} />)
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
 
     expect(await screen.findByText('リーダブルコード')).toBeInTheDocument()
     expect(screen.getByText('達人プログラマー')).toBeInTheDocument()
@@ -46,7 +50,7 @@ describe('ShelfScreen', () => {
   })
 
   it('打った語で絞り込む', async () => {
-    render(() => <ShelfScreen onScan={noop} deps={deps()} />)
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
 
     await screen.findByText('リーダブルコード')
     await userEvent.type(screen.getByRole('searchbox'), 'SQL')
@@ -56,7 +60,7 @@ describe('ShelfScreen', () => {
   })
 
   it('ステータスのチップで絞り込む', async () => {
-    render(() => <ShelfScreen onScan={noop} deps={deps()} />)
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
 
     await screen.findByText('リーダブルコード')
     await userEvent.click(screen.getByRole('button', { name: /読了/ }))
@@ -66,7 +70,7 @@ describe('ShelfScreen', () => {
   })
 
   it('チップに件数を出す', async () => {
-    render(() => <ShelfScreen onScan={noop} deps={deps()} />)
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
 
     expect(await screen.findByRole('button', { name: 'すべて 3' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '積読 1' })).toBeInTheDocument()
@@ -74,13 +78,13 @@ describe('ShelfScreen', () => {
   })
 
   it('1冊も無ければスキャンに誘う', async () => {
-    render(() => <ShelfScreen onScan={noop} deps={deps({ list: async () => [] })} />)
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps({ list: async () => [] })} />)
 
     expect(await screen.findByText(/まだ1冊も登録されていません/)).toBeInTheDocument()
   })
 
   it('絞り込んだ結果が空なら本棚が空だとは言わない', async () => {
-    render(() => <ShelfScreen onScan={noop} deps={deps()} />)
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
 
     await screen.findByText('リーダブルコード')
     await userEvent.type(screen.getByRole('searchbox'), '園芸')
@@ -93,16 +97,26 @@ describe('ShelfScreen', () => {
     const list = async () => {
       throw new Error('permission denied')
     }
-    render(() => <ShelfScreen onScan={noop} deps={deps({ list })} />)
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps({ list })} />)
 
     await waitFor(() => expect(screen.getByText(/permission denied/)).toBeInTheDocument())
   })
 
   it('スキャンのボタンで読み取りに進む', async () => {
     const onScan = vi.fn()
-    render(() => <ShelfScreen onScan={onScan} deps={deps()} />)
+    render(() => <ShelfScreen onScan={onScan} onOpen={noop} deps={deps()} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'スキャンする' }))
     expect(onScan).toHaveBeenCalled()
+  })
+
+  it('本を押すとその本の詳細へ進む', async () => {
+    const onOpen = vi.fn()
+    render(() => <ShelfScreen onScan={noop} onOpen={onOpen} deps={deps()} />)
+
+    await screen.findByText('リーダブルコード')
+    await userEvent.click(screen.getByRole('button', { name: /リーダブルコード/ }))
+
+    expect(onOpen).toHaveBeenCalledWith(SHELF[0])
   })
 })

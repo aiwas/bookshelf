@@ -1,9 +1,9 @@
 import { For, Show, createMemo, createSignal, onMount } from 'solid-js'
 import { listDeps, myLibraryId } from './lib/api.ts'
 import type { ShelfEntry, ShelfStatus } from './lib/shelf.ts'
-import { listShelf } from './lib/shelf.ts'
+import { SHELF_STATUSES, listShelf } from './lib/shelf.ts'
 import type { StatusFilter } from './lib/shelfView.ts'
-import { countByStatus, coverTint, filterShelf } from './lib/shelfView.ts'
+import { STATUS_LABELS, countByStatus, coverTint, filterShelf } from './lib/shelfView.ts'
 import { getSupabase } from './lib/supabase.ts'
 
 export interface ShelfDeps {
@@ -22,14 +22,12 @@ export function supabaseShelfDeps(): ShelfDeps {
 
 const CHIPS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'すべて' },
-  { value: 'unread', label: '積読' },
-  { value: 'reading', label: '読書中' },
-  { value: 'read', label: '読了' },
-  { value: 'lent', label: '貸出中' },
+  ...SHELF_STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] })),
 ]
 
 export interface ShelfScreenProps {
   onScan: () => void
+  onOpen: (entry: ShelfEntry) => void
   /** 差し替え可能にしてあるのはテストのため */
   deps?: ShelfDeps
 }
@@ -114,24 +112,31 @@ export default function ShelfScreen(props: ShelfScreenProps) {
             <ul class="grid">
               <For each={shown()}>
                 {(item) => (
-                  <li class="card">
-                    <div class="cover" style={{ background: coverTint(item.book.title) }}>
-                      <Show
-                        when={item.book.coverUrl}
-                        fallback={<span class="cover-text">{item.book.title}</span>}
-                      >
-                        {(url) => (
-                          <img class="cover-img" src={url()} alt={item.book.title} loading="lazy" />
-                        )}
-                      </Show>
-                    </div>
-                    {/* 書影があればタイトルはここ、無ければ書影の代わりのタイルに出る。
-                        どちらの場合もタイトルが二重にならないようにする */}
-                    <div class="card-title">
-                      {item.book.coverUrl === null
-                        ? item.book.authors.join(' / ')
-                        : item.book.title}
-                    </div>
+                  <li>
+                    <button type="button" class="card" onClick={() => props.onOpen(item)}>
+                      <div class="cover" style={{ background: coverTint(item.book.title) }}>
+                        <Show
+                          when={item.book.coverUrl}
+                          fallback={<span class="cover-text">{item.book.title}</span>}
+                        >
+                          {(url) => (
+                            <img
+                              class="cover-img"
+                              src={url()}
+                              alt={item.book.title}
+                              loading="lazy"
+                            />
+                          )}
+                        </Show>
+                      </div>
+                      {/* 書影があればタイトルはここ、無ければ書影の代わりのタイルに出る。
+                          どちらの場合もタイトルが二重にならないようにする */}
+                      <div class="card-title">
+                        {item.book.coverUrl === null
+                          ? item.book.authors.join(' / ')
+                          : item.book.title}
+                      </div>
+                    </button>
                   </li>
                 )}
               </For>
