@@ -1,14 +1,28 @@
-import { Show, createSignal, onMount } from 'solid-js'
+import { Match, Show, Switch, createSignal, onMount } from 'solid-js'
 import ReviewScreen from './ReviewScreen.tsx'
 import ScanScreen from './ScanScreen.tsx'
+import ShelfScreen from './ShelfScreen.tsx'
 import { signIn } from './lib/supabase.ts'
 
+/**
+ * 表示中の画面。
+ *
+ * 起点は本棚。スキャンと一括登録はそこから出入りする一時的な作業なので、
+ * 終わったら本棚へ帰す。帰った先で追加した本がそのまま並ぶ。
+ */
+type View = { name: 'shelf' } | { name: 'scan' } | { name: 'review'; isbns: readonly string[] }
+
 export default function App() {
-  /** 一括登録の対象。null のあいだはスキャン画面 */
-  const [reviewing, setReviewing] = createSignal<readonly string[] | null>(null)
+  const [view, setView] = createSignal<View>({ name: 'shelf' })
   const [authError, setAuthError] = createSignal<string>()
 
-  // 起動した時点で書き込み先の本棚が要るので、未サインインなら匿名で入る
+  /** 一括登録中だけ、読み取ったISBNごと返す */
+  const review = () => {
+    const current = view()
+    return current.name === 'review' ? current : undefined
+  }
+
+  // 起動した時点で読み書きする本棚が要るので、未サインインなら匿名で入る
   onMount(async () => {
     try {
       await signIn()
@@ -21,18 +35,26 @@ export default function App() {
     <Show
       when={authError()}
       fallback={
-        <Show
-          when={reviewing()}
-          fallback={<ScanScreen onReview={(isbns) => setReviewing(isbns)} />}
-        >
-          {(isbns) => (
-            <ReviewScreen
-              isbns={isbns()}
-              onBack={() => setReviewing(null)}
-              onDone={() => setReviewing(null)}
+        <Switch>
+          <Match when={view().name === 'shelf'}>
+            <ShelfScreen onScan={() => setView({ name: 'scan' })} />
+          </Match>
+          <Match when={view().name === 'scan'}>
+            <ScanScreen
+              onReview={(isbns) => setView({ name: 'review', isbns })}
+              onBack={() => setView({ name: 'shelf' })}
             />
-          )}
-        </Show>
+          </Match>
+          <Match when={review()}>
+            {(current) => (
+              <ReviewScreen
+                isbns={current().isbns}
+                onBack={() => setView({ name: 'scan' })}
+                onDone={() => setView({ name: 'shelf' })}
+              />
+            )}
+          </Match>
+        </Switch>
       }
     >
       {(message) => (

@@ -15,6 +15,8 @@ interface Hit {
 export interface ScanScreenProps {
   /** 読み取ったISBNを持って一括登録へ進む */
   onReview: (isbns: readonly string[]) => void
+  /** 何も読まずに本棚へ帰る */
+  onBack: () => void
 }
 
 export default function ScanScreen(props: ScanScreenProps) {
@@ -153,6 +155,9 @@ export default function ScanScreen(props: ScanScreenProps) {
   return (
     <main class="spike">
       <header class="bar">
+        <button type="button" class="linklike" onClick={props.onBack}>
+          戻る
+        </button>
         <span class="bar-title">スキャン</span>
         <span class="engine" title="デコードに使われている実装">
           {decodeEngine === 'native' ? 'ネイティブ' : 'wasm'}
