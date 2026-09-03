@@ -3,6 +3,11 @@ import { rakutenCoverSource } from './cover.ts'
 import rakuten from './__fixtures__/rakuten.json'
 
 const ISBN = '9784101351841'
+const CREDS = {
+  applicationId: 'app-id',
+  accessKey: 'access-key',
+  siteUrl: 'https://shelf.example',
+}
 const LARGE =
   'https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/1841/9784101351841.jpg?_ex=200x200'
 
@@ -13,38 +18,61 @@ function respondWith(body: unknown, status = 200): typeof fetch {
 
 describe('rakutenCoverSource', () => {
   it('いちばん大きい書影のURLを返す', async () => {
-    const lookup = rakutenCoverSource('app-id')
+    const lookup = rakutenCoverSource(CREDS)
     expect(await lookup(ISBN, respondWith(rakuten))).toBe(LARGE)
   })
 
-  it('アプリIDと ISBN を問い合わせに載せる', async () => {
+  it('アプリIDとアクセスキーと ISBN を問い合わせに載せる', async () => {
     const doFetch = vi.fn(respondWith(rakuten))
-    await rakutenCoverSource('app-id')(ISBN, doFetch)
+    await rakutenCoverSource(CREDS)(ISBN, doFetch)
 
     const url = new URL(vi.mocked(doFetch).mock.calls[0][0] as string)
+    // 片方でも欠けると楽天は 400 を返す。実際これで書影が入らなかった
     expect(url.searchParams.get('applicationId')).toBe('app-id')
+    expect(url.searchParams.get('accessKey')).toBe('access-key')
     expect(url.searchParams.get('isbnjan')).toBe(ISBN)
+  })
+
+  it('登録したサイトを Referer と Origin で名乗る', async () => {
+    const doFetch = vi.fn(respondWith(rakuten))
+    await rakutenCoverSource(CREDS)(ISBN, doFetch)
+
+    // 両方無いと REQUEST_CONTEXT_BODY_HTTP_REFERRER_MISSING で弾かれる
+    expect(vi.mocked(doFetch).mock.calls[0][1]?.headers).toEqual({
+      Referer: 'https://shelf.example/',
+      Origin: 'https://shelf.example',
+    })
+  })
+
+  it('末尾のスラッシュが余分に付いていても整える', async () => {
+    const doFetch = vi.fn(respondWith(rakuten))
+    await rakutenCoverSource({ ...CREDS, siteUrl: 'https://shelf.example//' })(ISBN, doFetch)
+
+    expect(vi.mocked(doFetch).mock.calls[0][1]?.headers).toEqual({
+      Referer: 'https://shelf.example/',
+      Origin: 'https://shelf.example',
+    })
   })
 
   it('大きいものが無ければ中・小の順に落とす', async () => {
     const item = { ...rakuten.Items[0].Item, largeImageUrl: '', mediumImageUrl: '' }
     const body = { ...rakuten, Items: [{ Item: item }] }
 
-    expect(await rakutenCoverSource('app-id')(ISBN, respondWith(body))).toBe(
+    expect(await rakutenCoverSource(CREDS)(ISBN, respondWith(body))).toBe(
       item.smallImageUrl,
     )
   })
 
   it('該当が無ければ null', async () => {
     const body = { Items: [], count: 0 }
-    expect(await rakutenCoverSource('app-id')(ISBN, respondWith(body))).toBeNull()
+    expect(await rakutenCoverSource(CREDS)(ISBN, respondWith(body))).toBeNull()
   })
 
   it('別の本が返ってきたら使わない', async () => {
     const item = { ...rakuten.Items[0].Item, isbn: '9784873115658' }
     const body = { ...rakuten, Items: [{ Item: item }] }
 
-    expect(await rakutenCoverSource('app-id')(ISBN, respondWith(body))).toBeNull()
+    expect(await rakutenCoverSource(CREDS)(ISBN, respondWith(body))).toBeNull()
   })
 
   it('書影の無い本は null', async () => {
@@ -56,21 +84,24 @@ describe('rakutenCoverSource', () => {
     }
     const body = { ...rakuten, Items: [{ Item: item }] }
 
-    expect(await rakutenCoverSource('app-id')(ISBN, respondWith(body))).toBeNull()
+    expect(await rakutenCoverSource(CREDS)(ISBN, respondWith(body))).toBeNull()
   })
 
   it('相手が失敗しても投げずに null。書影のために書誌を巻き添えにしない', async () => {
-    expect(await rakutenCoverSource('app-id')(ISBN, respondWith({}, 429))).toBeNull()
+    expect(await rakutenCoverSource(CREDS)(ISBN, respondWith({}, 429))).toBeNull()
 
     const boom = (async () => {
       throw new Error('ECONNRESET')
     }) as unknown as typeof fetch
-    expect(await rakutenCoverSource('app-id')(ISBN, boom)).toBeNull()
+    expect(await rakutenCoverSource(CREDS)(ISBN, boom)).toBeNull()
   })
 
-  it('アプリIDが無ければ問い合わせもしない', async () => {
+  it('資格情報が片方でも欠けていれば問い合わせもしない', async () => {
     const doFetch = vi.fn(respondWith(rakuten))
-    expect(await rakutenCoverSource('')(ISBN, doFetch)).toBeNull()
+
+    expect(await rakutenCoverSource({ ...CREDS, applicationId: '' })(ISBN, doFetch)).toBeNull()
+    expect(await rakutenCoverSource({ ...CREDS, accessKey: '' })(ISBN, doFetch)).toBeNull()
+    expect(await rakutenCoverSource({ ...CREDS, siteUrl: '' })(ISBN, doFetch)).toBeNull()
     expect(doFetch).not.toHaveBeenCalled()
   })
 })

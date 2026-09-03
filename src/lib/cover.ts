@@ -43,6 +43,22 @@ function itemsOf(body: unknown): RakutenItem[] {
 }
 
 /**
+ * 楽天ウェブサービスの資格情報。
+ *
+ * アプリIDとアクセスキーは別物で、両方欠かせない。siteUrl はアプリ登録時に
+ * 「許可するWebサイト」として届け出たURL。新しい楽天APIはブラウザからの
+ * 呼び出しを前提にしていて、Referer と Origin の両方が無いと
+ * REQUEST_CONTEXT_BODY_HTTP_REFERRER_MISSING で弾かれる。サーバから呼ぶ場合は
+ * 自分で付けるしかない。
+ */
+export interface RakutenCredentials {
+  applicationId: string
+  accessKey: string
+  /** アプリに登録した自分のサイトのURL。例: https://example.com */
+  siteUrl: string
+}
+
+/**
  * 楽天ブックスから書影を引く。
  *
  * URLは返ってきたものをそのまま使う。末尾の _ex= でサイズを指定できるように
@@ -51,20 +67,33 @@ function itemsOf(body: unknown): RakutenItem[] {
  *
  * 書影はあくまで付加情報なので、相手が不調でも例外を投げず null を返す。
  * ここで落ちて書誌の保存まで巻き添えにしては本末転倒。
+ *
+ * ただし「書影が無かった」と「こちらの投げ方が悪かった」は黙って同じ null に
+ * しない。資格情報が欠けていたとき（400）や誤っていたとき（403）も静かに
+ * null を返していたため、原因の切り分けに実機での往復を何度も要した。
  */
-export function rakutenCoverSource(applicationId: string): CoverSource {
-  if (applicationId === '') return noCoverSource
+export function rakutenCoverSource(credentials: RakutenCredentials): CoverSource {
+  const { applicationId, accessKey, siteUrl } = credentials
+  if (applicationId === '' || accessKey === '' || siteUrl === '') return noCoverSource
+
+  const origin = siteUrl.replace(/\/+$/, '')
 
   return async (isbn13, doFetch) => {
     const url = new URL(RAKUTEN_ENDPOINT)
     url.searchParams.set('applicationId', applicationId)
+    url.searchParams.set('accessKey', accessKey)
     url.searchParams.set('isbnjan', isbn13)
     url.searchParams.set('format', 'json')
     url.searchParams.set('hits', '1')
 
     try {
-      const response = await doFetch(url.toString())
-      if (!response.ok) return null
+      const response = await doFetch(url.toString(), {
+        headers: { Referer: `${origin}/`, Origin: origin },
+      })
+      if (!response.ok) {
+        console.warn(`書影の取得に失敗しました: 楽天が ${response.status} を返しました`)
+        return null
+      }
 
       for (const item of itemsOf(await response.json())) {
         // 頼んだ本と違うものが返ってきたら使わない
@@ -76,7 +105,8 @@ export function rakutenCoverSource(applicationId: string): CoverSource {
         )
       }
       return null
-    } catch {
+    } catch (cause) {
+      console.warn(`書影の取得に失敗しました: ${cause}`)
       return null
     }
   }

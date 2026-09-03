@@ -41,7 +41,13 @@ const resolver = createBookResolver({ providers: DEFAULT_PROVIDERS })
 
 // 書影の供給元。アプリIDが設定されていなければ何も引かない（その場合は
 // openBD が書誌に添えてきた書影だけが残る）
-const coverSource = rakutenCoverSource(Deno.env.get('RAKUTEN_APP_ID') ?? '')
+const coverSource = rakutenCoverSource({
+  applicationId: Deno.env.get('RAKUTEN_APP_ID') ?? '',
+  accessKey: Deno.env.get('RAKUTEN_ACCESS_KEY') ?? '',
+  // 楽天のアプリに「許可するWebサイト」として届け出たURL。値が変わったら
+  // ここを直さないと 403 で弾かれるので、コードに埋めずに設定で持つ
+  siteUrl: Deno.env.get('RAKUTEN_SITE_URL') ?? '',
+})
 
 /** 既定の1件として扱うのは isbn_version = 1 の行 */
 async function findCached(isbn13: string) {
