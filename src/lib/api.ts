@@ -1,4 +1,5 @@
 import type { Client } from './supabase.ts'
+import type { UpdateDeps } from './edit.ts'
 import type { AddDeps, ListDeps, ResolveDeps, ResolvedBook } from './shelf.ts'
 
 /**
@@ -85,6 +86,16 @@ export function listDeps(client: Client, libraryId: string): ListDeps {
         .eq('library_id', libraryId)
       if (error !== null) throw new Error(`本棚を読めませんでした: ${error.message}`)
       return data
+    },
+  }
+}
+
+export function updateDeps(client: Client): UpdateDeps {
+  return {
+    update: async (itemId, patch) => {
+      // 本棚の絞り込みは RLS が持つ。ここでは行だけを指す
+      const { error } = await client.from('items').update(patch).eq('id', itemId)
+      return { error: error === null ? null : { message: error.message } }
     },
   }
 }
