@@ -17,6 +17,8 @@ export interface ScanScreenProps {
   onReview: (isbns: readonly string[]) => void
   /** 何も読まずに本棚へ帰る */
   onBack: () => void
+  /** ISBN を手で打つ画面へ */
+  onManual: () => void
 }
 
 export default function ScanScreen(props: ScanScreenProps) {
@@ -203,9 +205,16 @@ export default function ScanScreen(props: ScanScreenProps) {
         <Show
           when={running()}
           fallback={
-            <button type="button" class="btn primary" onClick={start} disabled={preparing()}>
-              {preparing() ? '読み取りエンジンを準備中…' : 'スキャンをはじめる'}
-            </button>
+            <>
+              {/* カメラの無い端末やバーコードの読めない本のための逃げ道。
+                  スキャンを始める前でも押せる位置に置く */}
+              <button type="button" class="btn outline" onClick={props.onManual}>
+                手動で入力
+              </button>
+              <button type="button" class="btn primary" onClick={start} disabled={preparing()}>
+                {preparing() ? '読み取りエンジンを準備中…' : 'スキャンをはじめる'}
+              </button>
+            </>
           }
         >
           <Show when={torchAvailable()}>

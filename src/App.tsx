@@ -1,5 +1,6 @@
 import { Match, Switch, createSignal } from 'solid-js'
 import BookDetailScreen from './BookDetailScreen.tsx'
+import ManualEntryScreen from './ManualEntryScreen.tsx'
 import ReviewScreen from './ReviewScreen.tsx'
 import ScanScreen from './ScanScreen.tsx'
 import ShelfScreen from './ShelfScreen.tsx'
@@ -20,6 +21,7 @@ type View =
   | { name: 'scan' }
   | { name: 'review'; isbns: readonly string[] }
   | { name: 'detail'; entry: ShelfEntry }
+  | { name: 'manual' }
 
 export default function App() {
   const [view, setView] = createSignal<View>({ name: 'shelf' })
@@ -53,6 +55,15 @@ export default function App() {
         <ScanScreen
           onReview={(isbns) => setView({ name: 'review', isbns })}
           onBack={() => setView({ name: 'shelf' })}
+          onManual={() => setView({ name: 'manual' })}
+        />
+      </Match>
+      <Match when={view().name === 'manual'}>
+        {/* 打った1冊も一括登録の画面に渡す。書誌の照会も重複の扱いも
+            そちらが既に持っているので、経路を分けない */}
+        <ManualEntryScreen
+          onSubmit={(isbn13) => setView({ name: 'review', isbns: [isbn13] })}
+          onBack={() => setView({ name: 'scan' })}
         />
       </Match>
       <Match when={review()}>
