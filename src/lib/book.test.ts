@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromOpenBd, maruzenJunkudoUrl, normalizePersonName } from './book.ts'
+import { fromOpenBd, maruzenJunkudoUrl, ndlThumbnailUrl, normalizePersonName } from './book.ts'
 import openbd from './__fixtures__/openbd.json'
 
 const [refactoring, readableCode] = openbd
@@ -37,6 +37,14 @@ describe('maruzenJunkudoUrl', () => {
   it('ISBN から商品ページのURLを作る', () => {
     expect(maruzenJunkudoUrl('9784873119045')).toBe(
       'https://www.maruzenjunkudo.co.jp/products/9784873119045',
+    )
+  })
+})
+
+describe('ndlThumbnailUrl', () => {
+  it('ISBN から書影APIのURLを作る', () => {
+    expect(ndlThumbnailUrl('9784048685191')).toBe(
+      'https://ndlsearch.ndl.go.jp/thumbnail/9784048685191.jpg',
     )
   })
 })

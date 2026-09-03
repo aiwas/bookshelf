@@ -3,6 +3,7 @@ import type { ShelfEntry } from './shelf.ts'
 import {
   STATUS_LABELS,
   countByStatus,
+  coverSourceFor,
   coverTint,
   filledStars,
   filterShelf,
@@ -127,6 +128,25 @@ describe('coverTint', () => {
 
   it('空のタイトルでも色を返す', () => {
     expect(coverTint('')).toMatch(/^#[0-9a-f]{6}$/)
+  })
+})
+
+describe('coverSourceFor', () => {
+  const base = entry().book
+
+  it('書誌から書影のURLが取れていればそれを使う', () => {
+    const book = { ...base, coverUrl: 'https://cover.openbd.jp/9784873115658.jpg' }
+    expect(coverSourceFor(book)).toBe('https://cover.openbd.jp/9784873115658.jpg')
+  })
+
+  it('無ければ ISBN から国会図書館の書影を指す', () => {
+    expect(coverSourceFor({ ...base, coverUrl: null, isbn13: '9784048685191' })).toBe(
+      'https://ndlsearch.ndl.go.jp/thumbnail/9784048685191.jpg',
+    )
+  })
+
+  it('ISBN も書影も無ければ null', () => {
+    expect(coverSourceFor({ ...base, coverUrl: null, isbn13: null })).toBeNull()
   })
 })
 

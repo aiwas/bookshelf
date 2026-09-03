@@ -1,4 +1,5 @@
-import type { ShelfEntry, ShelfStatus } from './shelf.ts'
+import { ndlThumbnailUrl } from './book.ts'
+import type { ResolvedBook, ShelfEntry, ShelfStatus } from './shelf.ts'
 
 /** 落とす記号。長音符（ー）は語の一部なので含めない */
 const NOISE = /[\s\-‐‑–—―−]/g
@@ -68,6 +69,18 @@ export function coverTint(title: string): string {
   let hash = 0
   for (const char of title) hash = (hash * 31 + char.codePointAt(0)!) >>> 0
   return TINTS[hash % TINTS.length]
+}
+
+/**
+ * 表示に使う書影のURL。出せるものが無ければ null。
+ *
+ * books に保存された書影（openBD 由来）を優先し、無ければ ISBN から
+ * 国会図書館の書影APIを指す。保存も解決もせず、URL を組み立てて
+ * ブラウザに取りに行かせるだけなので、登録済みの本にもそのまま効く。
+ */
+export function coverSourceFor(book: ResolvedBook): string | null {
+  if (book.coverUrl !== null) return book.coverUrl
+  return book.isbn13 === null ? null : ndlThumbnailUrl(book.isbn13)
 }
 
 export const STATUS_LABELS: Record<ShelfStatus, string> = {
