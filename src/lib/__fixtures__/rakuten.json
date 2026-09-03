@@ -2,17 +2,16 @@
   "GenreInformation": [],
   "Items": [
     {
-      "Item": {
-        "title": "もうすぐ",
-        "author": "橋本 紡",
-        "publisherName": "新潮社",
-        "isbn": "9784101351841",
-        "salesDate": "2011年07月",
-        "smallImageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/1841/9784101351841.jpg?_ex=64x64",
-        "mediumImageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/1841/9784101351841.jpg?_ex=128x128",
-        "largeImageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/1841/9784101351841.jpg?_ex=200x200",
-        "itemUrl": "https://books.rakuten.co.jp/rb/11486543/"
-      }
+      "title": "すべての愛がゆるされる島",
+      "author": "杉井 光",
+      "publisherName": "KADOKAWA",
+      "isbn": "9784048682206",
+      "jan": "",
+      "salesDate": "2013年10月",
+      "smallImageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/2206/9784048682206_1_4.jpg?_ex=64x64",
+      "mediumImageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/2206/9784048682206_1_4.jpg?_ex=120x120",
+      "largeImageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/2206/9784048682206_1_4.jpg?_ex=200x200",
+      "itemUrl": "https://books.rakuten.co.jp/rb/12610886/"
     }
   ],
   "count": 1,

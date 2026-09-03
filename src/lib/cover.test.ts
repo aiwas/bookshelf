@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { rakutenCoverSource } from './cover.ts'
 import rakuten from './__fixtures__/rakuten.json'
 
-const ISBN = '9784101351841'
+const ISBN = '9784048682206'
 const CREDS = {
   applicationId: 'app-id',
   accessKey: 'access-key',
   siteUrl: 'https://shelf.example',
 }
 const LARGE =
-  'https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/1841/9784101351841.jpg?_ex=200x200'
+  'https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/2206/9784048682206_1_4.jpg?_ex=200x200'
 
 function respondWith(body: unknown, status = 200): typeof fetch {
   return (async () =>
@@ -31,6 +31,8 @@ describe('rakutenCoverSource', () => {
     expect(url.searchParams.get('applicationId')).toBe('app-id')
     expect(url.searchParams.get('accessKey')).toBe('access-key')
     expect(url.searchParams.get('isbnjan')).toBe(ISBN)
+    // 2 を指定すると Items の中身が入れ子なしで並ぶ
+    expect(url.searchParams.get('formatVersion')).toBe('2')
   })
 
   it('登録したサイトを Referer と Origin で名乗る', async () => {
@@ -55,8 +57,8 @@ describe('rakutenCoverSource', () => {
   })
 
   it('大きいものが無ければ中・小の順に落とす', async () => {
-    const item = { ...rakuten.Items[0].Item, largeImageUrl: '', mediumImageUrl: '' }
-    const body = { ...rakuten, Items: [{ Item: item }] }
+    const item = { ...rakuten.Items[0], largeImageUrl: '', mediumImageUrl: '' }
+    const body = { ...rakuten, Items: [item] }
 
     expect(await rakutenCoverSource(CREDS)(ISBN, respondWith(body))).toBe(
       item.smallImageUrl,
@@ -69,20 +71,20 @@ describe('rakutenCoverSource', () => {
   })
 
   it('別の本が返ってきたら使わない', async () => {
-    const item = { ...rakuten.Items[0].Item, isbn: '9784873115658' }
-    const body = { ...rakuten, Items: [{ Item: item }] }
+    const item = { ...rakuten.Items[0], isbn: '9784873115658' }
+    const body = { ...rakuten, Items: [item] }
 
     expect(await rakutenCoverSource(CREDS)(ISBN, respondWith(body))).toBeNull()
   })
 
   it('書影の無い本は null', async () => {
     const item = {
-      ...rakuten.Items[0].Item,
+      ...rakuten.Items[0],
       largeImageUrl: '',
       mediumImageUrl: '',
       smallImageUrl: '',
     }
-    const body = { ...rakuten, Items: [{ Item: item }] }
+    const body = { ...rakuten, Items: [item] }
 
     expect(await rakutenCoverSource(CREDS)(ISBN, respondWith(body))).toBeNull()
   })

@@ -31,15 +31,14 @@ function textOf(value: unknown): string | null {
 }
 
 /**
- * 応答から Item を取り出す。
+ * 応答から書誌を取り出す。
  *
- * 楽天のAPIは要素を { "Item": {...} } で包んで返す。包まずに返す口も
- * 混在しているため、どちらでも読めるようにしておく。
+ * formatVersion=2 を指定しているので Items にはそのまま中身が並ぶ。
+ * 指定しないと要素が { "Item": {...} } で包まれてくる。
  */
 function itemsOf(body: unknown): RakutenItem[] {
   const items = (body as { Items?: unknown })?.Items
-  if (!Array.isArray(items)) return []
-  return items.map((entry) => (entry as { Item?: RakutenItem })?.Item ?? (entry as RakutenItem))
+  return Array.isArray(items) ? (items as RakutenItem[]) : []
 }
 
 /**
@@ -84,6 +83,8 @@ export function rakutenCoverSource(credentials: RakutenCredentials): CoverSource
     url.searchParams.set('accessKey', accessKey)
     url.searchParams.set('isbnjan', isbn13)
     url.searchParams.set('format', 'json')
+    // Items の要素を入れ子にせず、そのまま並べて返させる
+    url.searchParams.set('formatVersion', '2')
     url.searchParams.set('hits', '1')
 
     try {
