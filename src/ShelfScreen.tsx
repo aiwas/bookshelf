@@ -3,7 +3,13 @@ import { listDeps, myLibraryId } from './lib/api.ts'
 import type { ShelfEntry, ShelfStatus } from './lib/shelf.ts'
 import { SHELF_STATUSES, listShelf } from './lib/shelf.ts'
 import type { StatusFilter } from './lib/shelfView.ts'
-import { STATUS_LABELS, countByStatus, coverTint, filterShelf } from './lib/shelfView.ts'
+import {
+  STATUS_LABELS,
+  countByStatus,
+  coverSourceFor,
+  coverTint,
+  filterShelf,
+} from './lib/shelfView.ts'
 import { getSupabase, isSignedIn } from './lib/supabase.ts'
 
 export interface ShelfDeps {
@@ -31,6 +37,42 @@ const CHIPS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'すべて' },
   ...SHELF_STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] })),
 ]
+
+/**
+ * 本棚に並ぶ1冊。
+ *
+ * 書影は取れるとは限らない（書影APIに無い本、通信の失敗）。読み込みに
+ * 失敗したら書名を刷ったタイルに戻す。そのときだけ書名の置き場所が
+ * タイルに移るので、下のキャプションは著者に入れ替えて二重にしない。
+ */
+function BookCard(props: { entry: ShelfEntry; onOpen: (entry: ShelfEntry) => void }) {
+  const [failed, setFailed] = createSignal(false)
+  const book = () => props.entry.book
+  const cover = () => (failed() ? null : coverSourceFor(book()))
+
+  return (
+    <li>
+      <button type="button" class="card" onClick={() => props.onOpen(props.entry)}>
+        <div class="cover" style={{ background: coverTint(book().title) }}>
+          <Show when={cover()} fallback={<span class="cover-text">{book().title}</span>}>
+            {(url) => (
+              <img
+                class="cover-img"
+                src={url()}
+                alt={book().title}
+                loading="lazy"
+                onError={() => setFailed(true)}
+              />
+            )}
+          </Show>
+        </div>
+        <div class="card-title">
+          {cover() === null ? book().authors.join(' / ') : book().title}
+        </div>
+      </button>
+    </li>
+  )
+}
 
 export interface ShelfScreenProps {
   onScan: () => void
@@ -118,34 +160,7 @@ export default function ShelfScreen(props: ShelfScreenProps) {
           >
             <ul class="grid">
               <For each={shown()}>
-                {(item) => (
-                  <li>
-                    <button type="button" class="card" onClick={() => props.onOpen(item)}>
-                      <div class="cover" style={{ background: coverTint(item.book.title) }}>
-                        <Show
-                          when={item.book.coverUrl}
-                          fallback={<span class="cover-text">{item.book.title}</span>}
-                        >
-                          {(url) => (
-                            <img
-                              class="cover-img"
-                              src={url()}
-                              alt={item.book.title}
-                              loading="lazy"
-                            />
-                          )}
-                        </Show>
-                      </div>
-                      {/* 書影があればタイトルはここ、無ければ書影の代わりのタイルに出る。
-                          どちらの場合もタイトルが二重にならないようにする */}
-                      <div class="card-title">
-                        {item.book.coverUrl === null
-                          ? item.book.authors.join(' / ')
-                          : item.book.title}
-                      </div>
-                    </button>
-                  </li>
-                )}
+                {(item) => <BookCard entry={item} onOpen={props.onOpen} />}
               </For>
             </ul>
           </Show>

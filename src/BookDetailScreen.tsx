@@ -1,9 +1,10 @@
-import { For, Show } from 'solid-js'
+import { For, Show, createSignal } from 'solid-js'
 import type { JSX } from 'solid-js'
 import type { ShelfEntry } from './lib/shelf.ts'
 import {
   MAX_RATING,
   STATUS_LABELS,
+  coverSourceFor,
   coverTint,
   filledStars,
   formatAddedAt,
@@ -41,8 +42,10 @@ export interface BookDetailScreenProps {
 }
 
 export default function BookDetailScreen(props: BookDetailScreenProps) {
+  const [coverFailed, setCoverFailed] = createSignal(false)
   const book = () => props.entry.book
   const rating = () => props.entry.rating
+  const cover = () => (coverFailed() ? null : coverSourceFor(book()))
 
   const ratingLabel = () =>
     rating() === null ? '評価はまだ付けていません' : `${MAX_RATING}段階の評価で${rating()}`
@@ -60,11 +63,16 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
       <div class="detail">
         <section class="hero">
           <div class="cover hero-cover" style={{ background: coverTint(book().title) }}>
-            <Show
-              when={book().coverUrl}
-              fallback={<span class="cover-text">{book().title}</span>}
-            >
-              {(url) => <img class="cover-img" src={url()} alt={book().title} />}
+            <Show when={cover()} fallback={<span class="cover-text">{book().title}</span>}>
+              {(url) => (
+                <img
+                  class="cover-img"
+                  src={url()}
+                  // 書名はすぐ隣に大きく出ているので、読み上げでは繰り返さない
+                  alt=""
+                  onError={() => setCoverFailed(true)}
+                />
+              )}
             </Show>
           </div>
 

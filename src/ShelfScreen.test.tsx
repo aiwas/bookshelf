@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@solidjs/testing-library'
+import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import ShelfScreen from './ShelfScreen.tsx'
@@ -108,6 +108,38 @@ describe('ShelfScreen', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'スキャンする' }))
     expect(onScan).toHaveBeenCalled()
+  })
+
+  it('書影を出し、キャプションには書名を出す', async () => {
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
+
+    const cover = await screen.findByAltText('リーダブルコード')
+    expect(cover).toHaveAttribute(
+      'src',
+      'https://ndlsearch.ndl.go.jp/thumbnail/9784873115658.jpg',
+    )
+    expect(screen.getByText('リーダブルコード')).toBeInTheDocument()
+  })
+
+  it('書影が読み込めなければ書名のタイルに戻し、キャプションを著者にする', async () => {
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
+
+    const cover = await screen.findByAltText('リーダブルコード')
+    fireEvent.error(cover)
+
+    expect(screen.queryByAltText('リーダブルコード')).not.toBeInTheDocument()
+    // 書名はタイルに残り、その下は著者に入れ替わる
+    expect(screen.getByText('リーダブルコード')).toBeInTheDocument()
+    expect(screen.getAllByText('著者').length).toBeGreaterThan(0)
+  })
+
+  it('ISBN の無い本は最初から書名のタイルにする', async () => {
+    const noIsbn = entry('i9', '自費出版の本')
+    noIsbn.book.isbn13 = null
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps({ list: async () => [noIsbn] })} />)
+
+    expect(await screen.findByText('自費出版の本')).toBeInTheDocument()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
   it('本を押すとその本の詳細へ進む', async () => {

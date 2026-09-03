@@ -434,14 +434,16 @@ body {
   aspect-ratio: 102 / 146;
   display: flex;
   align-items: flex-start;
-  padding: 9px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-left: 3px solid rgba(27, 35, 32, 0.18);
   border-radius: 3px;
 }
 
+/* 余白はタイル側ではなく文字側に持たせる。タイルに付けると
+   書影がそのぶん内側にずれて額縁のようになる */
 .cover-text {
+  padding: 9px;
   font-size: 10px;
   font-weight: 500;
   line-height: 1.4;
