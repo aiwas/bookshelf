@@ -118,17 +118,19 @@ describe('ShelfScreen', () => {
     expect(onScan).toHaveBeenCalled()
   })
 
-  it('書影があれば出し、キャプションには書名を出す', async () => {
+  it('書影があるときは書影だけを出す', async () => {
     const withCover = entry('i9', '写真のある本', {}, { coverUrl: COVER })
     render(() => (
       <ShelfScreen onScan={noop} onOpen={noop} deps={deps({ list: async () => [withCover] })} />
     ))
 
     expect(await screen.findByAltText('写真のある本')).toHaveAttribute('src', COVER)
-    expect(screen.getByText('写真のある本')).toBeInTheDocument()
+    // 書名は表紙そのものに書いてあるので、下に文字を重ねない
+    expect(screen.queryByText('写真のある本')).not.toBeInTheDocument()
+    expect(screen.queryByText('著者')).not.toBeInTheDocument()
   })
 
-  it('書影が読み込めなければ書名のタイルに戻し、キャプションを著者にする', async () => {
+  it('書影が読み込めなければ書名と著者のタイルに戻す', async () => {
     const withCover = entry('i9', '写真のある本', {}, { coverUrl: COVER })
     render(() => (
       <ShelfScreen onScan={noop} onOpen={noop} deps={deps({ list: async () => [withCover] })} />
@@ -137,15 +139,15 @@ describe('ShelfScreen', () => {
     fireEvent.error(await screen.findByAltText('写真のある本'))
 
     expect(screen.queryByAltText('写真のある本')).not.toBeInTheDocument()
-    // 書名はタイルに残り、その下は著者に入れ替わる
     expect(screen.getByText('写真のある本')).toBeInTheDocument()
     expect(screen.getByText('著者')).toBeInTheDocument()
   })
 
-  it('書影が無ければ最初から書名のタイルにする', async () => {
+  it('書影が無ければ最初から書名と著者のタイルにする', async () => {
     render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
 
     expect(await screen.findByText('リーダブルコード')).toBeInTheDocument()
+    expect(screen.getAllByText('著者')).toHaveLength(3)
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 

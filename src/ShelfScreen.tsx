@@ -41,9 +41,9 @@ const CHIPS: { value: StatusFilter; label: string }[] = [
 /**
  * 本棚に並ぶ1冊。
  *
- * 書影は取れるとは限らない（書影APIに無い本、通信の失敗）。読み込みに
- * 失敗したら書名を刷ったタイルに戻す。そのときだけ書名の置き場所が
- * タイルに移るので、下のキャプションは著者に入れ替えて二重にしない。
+ * 棚を表紙だけで埋める。書影がある本は書名も著者も表紙そのものに書いて
+ * あるので、下に文字を重ねない。書影が取れない本（供給元に無い、通信の
+ * 失敗）だけ、書名と著者を刷ったタイルで代わりにする。
  */
 function BookCard(props: { entry: ShelfEntry; onOpen: (entry: ShelfEntry) => void }) {
   const [failed, setFailed] = createSignal(false)
@@ -54,7 +54,17 @@ function BookCard(props: { entry: ShelfEntry; onOpen: (entry: ShelfEntry) => voi
     <li>
       <button type="button" class="card" onClick={() => props.onOpen(props.entry)}>
         <div class="cover" style={{ background: coverTint(book().title) }}>
-          <Show when={cover()} fallback={<span class="cover-text">{book().title}</span>}>
+          <Show
+            when={cover()}
+            fallback={
+              <span class="cover-text">
+                <span class="cover-title">{book().title}</span>
+                <Show when={book().authors.length > 0}>
+                  <span class="cover-author">{book().authors.join(' / ')}</span>
+                </Show>
+              </span>
+            }
+          >
             {(url) => (
               <img
                 class="cover-img"
@@ -65,9 +75,6 @@ function BookCard(props: { entry: ShelfEntry; onOpen: (entry: ShelfEntry) => voi
               />
             )}
           </Show>
-        </div>
-        <div class="card-title">
-          {cover() === null ? book().authors.join(' / ') : book().title}
         </div>
       </button>
     </li>

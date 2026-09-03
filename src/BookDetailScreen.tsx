@@ -116,7 +116,15 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
       <div class="detail">
         <section class="hero">
           <div class="cover hero-cover" style={{ background: coverTint(book().title) }}>
-            <Show when={cover()} fallback={<span class="cover-text">{book().title}</span>}>
+            <Show
+              when={cover()}
+              fallback={
+                // 著者は隣に出ているので、ここは書名だけ
+                <span class="cover-text">
+                  <span class="cover-title">{book().title}</span>
+                </span>
+              }
+            >
               {(url) => (
                 <img
                   class="cover-img"
