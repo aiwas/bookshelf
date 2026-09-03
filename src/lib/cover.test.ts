@@ -1,0 +1,76 @@
+import { describe, expect, it, vi } from 'vitest'
+import { rakutenCoverSource } from './cover.ts'
+import rakuten from './__fixtures__/rakuten.json'
+
+const ISBN = '9784101351841'
+const LARGE =
+  'https://thumbnail.image.rakuten.co.jp/@0_mall/book/cabinet/1841/9784101351841.jpg?_ex=200x200'
+
+function respondWith(body: unknown, status = 200): typeof fetch {
+  return (async () =>
+    new Response(JSON.stringify(body), { status })) as unknown as typeof fetch
+}
+
+describe('rakutenCoverSource', () => {
+  it('いちばん大きい書影のURLを返す', async () => {
+    const lookup = rakutenCoverSource('app-id')
+    expect(await lookup(ISBN, respondWith(rakuten))).toBe(LARGE)
+  })
+
+  it('アプリIDと ISBN を問い合わせに載せる', async () => {
+    const doFetch = vi.fn(respondWith(rakuten))
+    await rakutenCoverSource('app-id')(ISBN, doFetch)
+
+    const url = new URL(vi.mocked(doFetch).mock.calls[0][0] as string)
+    expect(url.searchParams.get('applicationId')).toBe('app-id')
+    expect(url.searchParams.get('isbnjan')).toBe(ISBN)
+  })
+
+  it('大きいものが無ければ中・小の順に落とす', async () => {
+    const item = { ...rakuten.Items[0].Item, largeImageUrl: '', mediumImageUrl: '' }
+    const body = { ...rakuten, Items: [{ Item: item }] }
+
+    expect(await rakutenCoverSource('app-id')(ISBN, respondWith(body))).toBe(
+      item.smallImageUrl,
+    )
+  })
+
+  it('該当が無ければ null', async () => {
+    const body = { Items: [], count: 0 }
+    expect(await rakutenCoverSource('app-id')(ISBN, respondWith(body))).toBeNull()
+  })
+
+  it('別の本が返ってきたら使わない', async () => {
+    const item = { ...rakuten.Items[0].Item, isbn: '9784873115658' }
+    const body = { ...rakuten, Items: [{ Item: item }] }
+
+    expect(await rakutenCoverSource('app-id')(ISBN, respondWith(body))).toBeNull()
+  })
+
+  it('書影の無い本は null', async () => {
+    const item = {
+      ...rakuten.Items[0].Item,
+      largeImageUrl: '',
+      mediumImageUrl: '',
+      smallImageUrl: '',
+    }
+    const body = { ...rakuten, Items: [{ Item: item }] }
+
+    expect(await rakutenCoverSource('app-id')(ISBN, respondWith(body))).toBeNull()
+  })
+
+  it('相手が失敗しても投げずに null。書影のために書誌を巻き添えにしない', async () => {
+    expect(await rakutenCoverSource('app-id')(ISBN, respondWith({}, 429))).toBeNull()
+
+    const boom = (async () => {
+      throw new Error('ECONNRESET')
+    }) as unknown as typeof fetch
+    expect(await rakutenCoverSource('app-id')(ISBN, boom)).toBeNull()
+  })
+
+  it('アプリIDが無ければ問い合わせもしない', async () => {
+    const doFetch = vi.fn(respondWith(rakuten))
+    expect(await rakutenCoverSource('')(ISBN, doFetch)).toBeNull()
+    expect(doFetch).not.toHaveBeenCalled()
+  })
+})

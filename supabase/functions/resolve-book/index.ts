@@ -9,6 +9,7 @@
 import { createClient } from '@supabase/supabase-js'
 
 import type { Book } from './lib/book.ts'
+import { rakutenCoverSource } from './lib/cover.ts'
 import type { Database } from './lib/database.types.ts'
 import { toIsbn13 } from './lib/isbn.ts'
 import { DEFAULT_PROVIDERS } from './lib/providers.ts'
@@ -38,6 +39,10 @@ const admin = createClient<Database>(
 
 const resolver = createBookResolver({ providers: DEFAULT_PROVIDERS })
 
+// 書影の供給元。アプリIDが設定されていなければ何も引かない（その場合は
+// openBD が書誌に添えてきた書影だけが残る）
+const coverSource = rakutenCoverSource(Deno.env.get('RAKUTEN_APP_ID') ?? '')
+
 /** 既定の1件として扱うのは isbn_version = 1 の行 */
 async function findCached(isbn13: string) {
   const { data } = await admin
@@ -49,7 +54,29 @@ async function findCached(isbn13: string) {
   return data
 }
 
-async function save(book: Book, purchaseUrl: string | null) {
+/**
+ * 書影を埋め直す。
+ *
+ * 書影は後から出てくることがある（刊行直後は無い、供給元が入れ替わる）。
+ * すでに貯めてある行でも空なら引き直して、取れたら書き戻す。
+ * 取れなくても静かに元の行を返す。
+ */
+async function fillCover(row: { id: string; isbn13: string | null; cover_url: string | null }) {
+  if (row.cover_url !== null || row.isbn13 === null) return row
+
+  const coverUrl = await coverSource(row.isbn13, fetch)
+  if (coverUrl === null) return row
+
+  const { data } = await admin
+    .from('books')
+    .update({ cover_url: coverUrl })
+    .eq('id', row.id)
+    .select('*')
+    .single()
+  return data ?? row
+}
+
+async function save(book: Book, purchaseUrl: string | null, coverUrl: string | null) {
   const { data, error } = await admin
     .from('books')
     .insert({
@@ -59,7 +86,7 @@ async function save(book: Book, purchaseUrl: string | null) {
       authors: book.authors,
       publisher: book.publisher,
       published_year: book.publishedYear,
-      cover_url: book.coverUrl,
+      cover_url: coverUrl,
       purchase_url: purchaseUrl,
       source: book.source,
     })
@@ -98,7 +125,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   try {
     const cached = await findCached(isbn13)
     if (cached !== null) {
-      return json({ book: cached, cached: true, attempts: [] })
+      return json({ book: await fillCover(cached), cached: true, attempts: [] })
     }
 
     const { book, attempts } = await resolver.resolve(isbn13)
@@ -107,8 +134,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json({ book: null, cached: false, attempts }, 404)
     }
 
-    const purchaseUrl = await findPurchaseUrl(isbn13, fetch)
-    const saved = await save(book, purchaseUrl)
+    // 取扱の確認と書影の取得は互いに関係がないので並べて投げる。
+    // 書誌に書影が添えられていた場合はそれを優先し、問い合わせない
+    const [purchaseUrl, coverUrl] = await Promise.all([
+      findPurchaseUrl(isbn13, fetch),
+      book.coverUrl !== null ? Promise.resolve(book.coverUrl) : coverSource(isbn13, fetch),
+    ])
+    const saved = await save(book, purchaseUrl, coverUrl)
 
     return json({ book: saved, cached: false, attempts })
   } catch (cause) {
