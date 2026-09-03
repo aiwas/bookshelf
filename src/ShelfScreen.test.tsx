@@ -5,7 +5,12 @@ import ShelfScreen from './ShelfScreen.tsx'
 import type { ShelfDeps } from './ShelfScreen.tsx'
 import type { ShelfEntry } from './lib/shelf.ts'
 
-function entry(itemId: string, title: string, over: Partial<ShelfEntry> = {}): ShelfEntry {
+function entry(
+  itemId: string,
+  title: string,
+  over: Partial<ShelfEntry> = {},
+  book: Partial<ShelfEntry['book']> = {},
+): ShelfEntry {
   return {
     itemId,
     status: 'unread',
@@ -24,9 +29,12 @@ function entry(itemId: string, title: string, over: Partial<ShelfEntry> = {}): S
       publishedYear: 2012,
       coverUrl: null,
       purchaseUrl: null,
+      ...book,
     },
   }
 }
+
+const COVER = 'https://cover.openbd.jp/9784873115658.jpg'
 
 const SHELF = [
   entry('i1', 'リーダブルコード'),
@@ -110,35 +118,34 @@ describe('ShelfScreen', () => {
     expect(onScan).toHaveBeenCalled()
   })
 
-  it('書影を出し、キャプションには書名を出す', async () => {
-    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
+  it('書影があれば出し、キャプションには書名を出す', async () => {
+    const withCover = entry('i9', '写真のある本', {}, { coverUrl: COVER })
+    render(() => (
+      <ShelfScreen onScan={noop} onOpen={noop} deps={deps({ list: async () => [withCover] })} />
+    ))
 
-    const cover = await screen.findByAltText('リーダブルコード')
-    expect(cover).toHaveAttribute(
-      'src',
-      'https://ndlsearch.ndl.go.jp/thumbnail/9784873115658.jpg',
-    )
-    expect(screen.getByText('リーダブルコード')).toBeInTheDocument()
+    expect(await screen.findByAltText('写真のある本')).toHaveAttribute('src', COVER)
+    expect(screen.getByText('写真のある本')).toBeInTheDocument()
   })
 
   it('書影が読み込めなければ書名のタイルに戻し、キャプションを著者にする', async () => {
-    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
+    const withCover = entry('i9', '写真のある本', {}, { coverUrl: COVER })
+    render(() => (
+      <ShelfScreen onScan={noop} onOpen={noop} deps={deps({ list: async () => [withCover] })} />
+    ))
 
-    const cover = await screen.findByAltText('リーダブルコード')
-    fireEvent.error(cover)
+    fireEvent.error(await screen.findByAltText('写真のある本'))
 
-    expect(screen.queryByAltText('リーダブルコード')).not.toBeInTheDocument()
+    expect(screen.queryByAltText('写真のある本')).not.toBeInTheDocument()
     // 書名はタイルに残り、その下は著者に入れ替わる
-    expect(screen.getByText('リーダブルコード')).toBeInTheDocument()
-    expect(screen.getAllByText('著者').length).toBeGreaterThan(0)
+    expect(screen.getByText('写真のある本')).toBeInTheDocument()
+    expect(screen.getByText('著者')).toBeInTheDocument()
   })
 
-  it('ISBN の無い本は最初から書名のタイルにする', async () => {
-    const noIsbn = entry('i9', '自費出版の本')
-    noIsbn.book.isbn13 = null
-    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps({ list: async () => [noIsbn] })} />)
+  it('書影が無ければ最初から書名のタイルにする', async () => {
+    render(() => <ShelfScreen onScan={noop} onOpen={noop} deps={deps()} />)
 
-    expect(await screen.findByText('自費出版の本')).toBeInTheDocument()
+    expect(await screen.findByText('リーダブルコード')).toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 

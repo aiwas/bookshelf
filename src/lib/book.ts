@@ -21,20 +21,6 @@ export function maruzenJunkudoUrl(isbn13: string): string {
   return `https://www.maruzenjunkudo.co.jp/products/${isbn13}`
 }
 
-/**
- * 国立国会図書館の書影API。
- *
- * 非営利なら申請不要で使える。openBD の書影は収録率が低く（実測で9冊中1冊）、
- * Google Books は書影が無くても「image not available」の画像を返してくるため、
- * 国内の本ではここが実質唯一の供給源になる。
- *
- * 書影の無いISBNや取得できなかった場合は画像が表示されないだけなので、
- * 呼び出し側で読み込み失敗を拾って代わりの見た目に落とすこと。
- */
-export function ndlThumbnailUrl(isbn13: string): string {
-  return `https://ndlsearch.ndl.go.jp/thumbnail/${isbn13}.jpg`
-}
-
 /** 末尾の生没年。「, 1963-」「, 1867-1916」の形で付いてくる */
 const LIFE_SPAN = /,\s*\d{4}\s*-\s*\d{0,4}\s*$/
 

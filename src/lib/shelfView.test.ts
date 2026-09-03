@@ -139,13 +139,10 @@ describe('coverSourceFor', () => {
     expect(coverSourceFor(book)).toBe('https://cover.openbd.jp/9784873115658.jpg')
   })
 
-  it('無ければ ISBN から国会図書館の書影を指す', () => {
-    expect(coverSourceFor({ ...base, coverUrl: null, isbn13: '9784048685191' })).toBe(
-      'https://ndlsearch.ndl.go.jp/thumbnail/9784048685191.jpg',
-    )
-  })
-
-  it('ISBN も書影も無ければ null', () => {
+  it('取れていなければ null。ISBN があっても補わない', () => {
+    // 国会図書館の書影APIは 2026-03-31 で提供終了。他に当てにできる
+    // 供給源が無いので、ISBN から組み立てられるURLは存在しない
+    expect(coverSourceFor({ ...base, coverUrl: null, isbn13: '9784048685191' })).toBeNull()
     expect(coverSourceFor({ ...base, coverUrl: null, isbn13: null })).toBeNull()
   })
 })
