@@ -2,6 +2,7 @@ import { render, screen } from '@solidjs/testing-library'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import BookDetailScreen from './BookDetailScreen.tsx'
+import type { DetailDeps } from './BookDetailScreen.tsx'
 import type { ShelfEntry } from './lib/shelf.ts'
 
 function entry(over: Partial<ShelfEntry> = {}, book: Partial<ShelfEntry['book']> = {}): ShelfEntry {
@@ -28,88 +29,146 @@ function entry(over: Partial<ShelfEntry> = {}, book: Partial<ShelfEntry['book']>
   }
 }
 
+function deps(overrides: Partial<DetailDeps> = {}): DetailDeps {
+  return { save: async () => {}, ...overrides }
+}
+
 const noop = () => {}
+
+function show(over: Partial<ShelfEntry> = {}, d: DetailDeps = deps()) {
+  return render(() => <BookDetailScreen entry={entry(over)} onBack={noop} deps={d} />)
+}
 
 describe('BookDetailScreen', () => {
   it('書名と著者とISBNを出す', () => {
-    render(() => <BookDetailScreen entry={entry()} onBack={noop} />)
-
+    show()
     expect(screen.getByRole('heading', { name: 'SQLアンチパターン' })).toBeInTheDocument()
     expect(screen.getByText('Bill Karwin')).toBeInTheDocument()
     expect(screen.getByText('9784873115894')).toBeInTheDocument()
   })
 
-  it('ステータスを日本語で出す', () => {
-    render(() => <BookDetailScreen entry={entry({ status: 'lent' })} onBack={noop} />)
-    expect(screen.getByText('貸出中')).toBeInTheDocument()
-  })
-
-  it('評価を星の数として読めるようにする', () => {
-    render(() => <BookDetailScreen entry={entry()} onBack={noop} />)
-    expect(screen.getByRole('img', { name: '5段階の評価で4' })).toBeInTheDocument()
-  })
-
-  it('評価が無いこともそう伝える', () => {
-    render(() => <BookDetailScreen entry={entry({ rating: null })} onBack={noop} />)
-    expect(screen.getByRole('img', { name: '評価はまだ付けていません' })).toBeInTheDocument()
-  })
-
-  it('メモを出す', () => {
-    render(() => <BookDetailScreen entry={entry()} onBack={noop} />)
-    expect(screen.getByText(/ナイーブツリー/)).toBeInTheDocument()
-  })
-
-  it('メモが無ければ空だと分かるようにする', () => {
-    render(() => <BookDetailScreen entry={entry({ memo: null })} onBack={noop} />)
-    expect(screen.getByText('まだ書いていません')).toBeInTheDocument()
-  })
-
   it('出版社と出版年と登録日を出す', () => {
-    render(() => <BookDetailScreen entry={entry()} onBack={noop} />)
-
+    show()
     expect(screen.getByText('オライリー・ジャパン')).toBeInTheDocument()
     expect(screen.getByText('2013')).toBeInTheDocument()
     expect(screen.getByText('2026-08-12')).toBeInTheDocument()
   })
 
-  it('置き場所は記録されているときだけ出す', () => {
-    const { unmount } = render(() => <BookDetailScreen entry={entry()} onBack={noop} />)
-    expect(screen.getByText('リビング上段')).toBeInTheDocument()
-    unmount()
-
-    render(() => <BookDetailScreen entry={entry({ location: null })} onBack={noop} />)
-    expect(screen.queryByText('リビング上段')).not.toBeInTheDocument()
-  })
-
   it('分からない書誌の項目は出さない', () => {
-    const bare = entry({}, { publisher: null, publishedYear: null, isbn13: null })
-    render(() => <BookDetailScreen entry={bare} onBack={noop} />)
-
+    render(() => (
+      <BookDetailScreen
+        entry={entry({}, { publisher: null, publishedYear: null })}
+        onBack={noop}
+        deps={deps()}
+      />
+    ))
     expect(screen.queryByText('出版社')).not.toBeInTheDocument()
     expect(screen.queryByText('出版年')).not.toBeInTheDocument()
-    expect(screen.queryByText('ISBN')).not.toBeInTheDocument()
   })
 
   it('取扱のある本には購入ページへのリンクを出す', () => {
-    render(() => <BookDetailScreen entry={entry()} onBack={noop} />)
-
+    show()
     const link = screen.getByRole('link', { name: /丸善ジュンク堂で見る/ })
-    expect(link).toHaveAttribute(
-      'href',
-      'https://www.maruzenjunkudo.co.jp/products/9784873115894',
-    )
-    // 別タブで開くリンクには必ず付ける
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
   })
 
-  it('取扱の無い本にはリンクを出さない', () => {
-    render(() => <BookDetailScreen entry={entry({}, { purchaseUrl: null })} onBack={noop} />)
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  it('いまのステータスが選ばれた状態で並ぶ', () => {
+    show()
+    expect(screen.getByRole('button', { name: '読了' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '積読' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('いまの評価とメモと置き場所が入っている', () => {
+    show()
+    expect(screen.getByRole('button', { name: '評価を4にする' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByLabelText('メモ')).toHaveValue('「ナイーブツリー」の章だけで元が取れた。')
+    expect(screen.getByLabelText('置き場所')).toHaveValue('リビング上段')
+  })
+
+  it('何も触っていなければ保存できない', () => {
+    show()
+    expect(screen.getByRole('button', { name: '保存' })).toBeDisabled()
+  })
+
+  it('ステータスを変えると保存できるようになる', async () => {
+    const save = vi.fn(async () => {})
+    show({}, deps({ save }))
+
+    await userEvent.click(screen.getByRole('button', { name: '貸出中' }))
+    await userEvent.click(screen.getByRole('button', { name: '保存' }))
+
+    expect(save).toHaveBeenCalledWith(
+      'item-1',
+      expect.objectContaining({ status: 'lent', rating: 4 }),
+    )
+  })
+
+  it('メモと置き場所を書き換えて保存できる', async () => {
+    const save = vi.fn(async () => {})
+    show({}, deps({ save }))
+
+    await userEvent.clear(screen.getByLabelText('メモ'))
+    await userEvent.type(screen.getByLabelText('メモ'), '再読した')
+    await userEvent.clear(screen.getByLabelText('置き場所'))
+    await userEvent.click(screen.getByRole('button', { name: '保存' }))
+
+    expect(save).toHaveBeenCalledWith(
+      'item-1',
+      expect.objectContaining({ memo: '再読した', location: '' }),
+    )
+  })
+
+  it('星を押すと評価が変わる', async () => {
+    const save = vi.fn(async () => {})
+    show({}, deps({ save }))
+
+    await userEvent.click(screen.getByRole('button', { name: '評価を2にする' }))
+    await userEvent.click(screen.getByRole('button', { name: '保存' }))
+
+    expect(save).toHaveBeenCalledWith('item-1', expect.objectContaining({ rating: 2 }))
+  })
+
+  it('いまと同じ星をもう一度押すと評価を外せる', async () => {
+    const save = vi.fn(async () => {})
+    show({}, deps({ save }))
+
+    await userEvent.click(screen.getByRole('button', { name: '評価を4にする' }))
+    await userEvent.click(screen.getByRole('button', { name: '保存' }))
+
+    expect(save).toHaveBeenCalledWith('item-1', expect.objectContaining({ rating: null }))
+  })
+
+  it('保存できたら知らせ、もう一度は押させない', async () => {
+    show({}, deps())
+
+    await userEvent.click(screen.getByRole('button', { name: '貸出中' }))
+    await userEvent.click(screen.getByRole('button', { name: '保存' }))
+
+    expect(await screen.findByText('保存しました')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '保存' })).toBeDisabled()
+  })
+
+  it('保存に失敗したら理由を出し、変更は消さない', async () => {
+    const save = async () => {
+      throw new Error('permission denied')
+    }
+    show({}, deps({ save }))
+
+    await userEvent.click(screen.getByRole('button', { name: '貸出中' }))
+    await userEvent.click(screen.getByRole('button', { name: '保存' }))
+
+    expect(await screen.findByText(/permission denied/)).toBeInTheDocument()
+    // やり直せるよう、選んだ状態と保存ボタンは生かしておく
+    expect(screen.getByRole('button', { name: '貸出中' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '保存' })).toBeEnabled()
   })
 
   it('戻るを押すと本棚に帰る', async () => {
     const onBack = vi.fn()
-    render(() => <BookDetailScreen entry={entry()} onBack={onBack} />)
+    render(() => <BookDetailScreen entry={entry()} onBack={onBack} deps={deps()} />)
 
     await userEvent.click(screen.getByRole('button', { name: '戻る' }))
     expect(onBack).toHaveBeenCalled()

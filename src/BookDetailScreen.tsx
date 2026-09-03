@@ -1,5 +1,9 @@
 import { For, Show, createSignal } from 'solid-js'
 import type { JSX } from 'solid-js'
+import type { ItemEdits } from './lib/edit.ts'
+import { editsOf, hasChanges, saveItem } from './lib/edit.ts'
+import { updateDeps } from './lib/api.ts'
+import { SHELF_STATUSES } from './lib/shelf.ts'
 import type { ShelfEntry } from './lib/shelf.ts'
 import {
   MAX_RATING,
@@ -9,12 +13,26 @@ import {
   filledStars,
   formatAddedAt,
 } from './lib/shelfView.ts'
+import { getSupabase } from './lib/supabase.ts'
+
+export interface DetailDeps {
+  save(itemId: string, edits: ItemEdits): Promise<void>
+}
+
+/** 本番の依存。Supabase を実際に叩く */
+export function supabaseDetailDeps(): DetailDeps {
+  return {
+    save: async (itemId, edits) => {
+      await saveItem(itemId, edits, updateDeps(getSupabase()))
+    },
+  }
+}
 
 function Star(props: { filled: boolean }) {
   return (
     <svg
-      width="22"
-      height="22"
+      width="26"
+      height="26"
       viewBox="0 0 24 24"
       fill={props.filled ? 'var(--accent)' : 'var(--border)'}
       stroke="none"
@@ -39,16 +57,51 @@ function Field(props: { label: string; children: JSX.Element; when: unknown }) {
 export interface BookDetailScreenProps {
   entry: ShelfEntry
   onBack: () => void
+  /** 差し替え可能にしてあるのはテストのため */
+  deps?: DetailDeps
 }
 
 export default function BookDetailScreen(props: BookDetailScreenProps) {
+  const [edits, setEdits] = createSignal<ItemEdits>(editsOf(props.entry))
+  /** 保存し終えた内容。ここと見比べて、まだ保存していない変更があるかを見る */
+  const [saved, setSaved] = createSignal<ShelfEntry>(props.entry)
+  const [saving, setSaving] = createSignal(false)
+  const [done, setDone] = createSignal(false)
+  const [error, setError] = createSignal<string>()
   const [coverFailed, setCoverFailed] = createSignal(false)
-  const book = () => props.entry.book
-  const rating = () => props.entry.rating
-  const cover = () => (coverFailed() ? null : coverSourceFor(book()))
 
-  const ratingLabel = () =>
-    rating() === null ? '評価はまだ付けていません' : `${MAX_RATING}段階の評価で${rating()}`
+  const deps = () => props.deps ?? supabaseDetailDeps()
+  const book = () => props.entry.book
+  const cover = () => (coverFailed() ? null : coverSourceFor(book()))
+  const dirty = () => hasChanges(saved(), edits())
+
+  function change(patch: Partial<ItemEdits>) {
+    setEdits((current) => ({ ...current, ...patch }))
+    setDone(false)
+    setError(undefined)
+  }
+
+  /** 同じ星をもう一度押したら評価を外す。付け間違いを戻す手段がこれしかない */
+  function pickRating(value: number) {
+    change({ rating: edits().rating === value ? null : value })
+  }
+
+  async function save() {
+    setSaving(true)
+    setError(undefined)
+    try {
+      const submitted = edits()
+      await deps().save(props.entry.itemId, submitted)
+      // 保存できた内容を基準にし直す。以後はここからの差分だけを変更とみなす
+      setSaved({ ...saved(), ...submitted, memo: submitted.memo, location: submitted.location })
+      setDone(true)
+    } catch (cause) {
+      // 失敗しても入力は消さない。やり直せるようにしておく
+      setError(String(cause))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <main class="spike">
@@ -81,30 +134,77 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
             <Show when={book().authors.length > 0}>
               <p class="hero-authors">{book().authors.join(' / ')}</p>
             </Show>
-            <Show when={book().isbn13}>
-              {(isbn) => <p class="mono hero-isbn">{isbn()}</p>}
-            </Show>
-            <div class="hero-badges">
-              <span class="badge">{STATUS_LABELS[props.entry.status]}</span>
-              <Show when={props.entry.location}>
-                {(place) => <span class="badge muted">{place()}</span>}
-              </Show>
-            </div>
+            <Show when={book().isbn13}>{(isbn) => <p class="mono hero-isbn">{isbn()}</p>}</Show>
+          </div>
+        </section>
+
+        <section class="block">
+          <h2 class="block-label">読んだ？</h2>
+          <div class="chips">
+            <For each={SHELF_STATUSES}>
+              {(status) => (
+                <button
+                  type="button"
+                  class="chip"
+                  classList={{ on: edits().status === status }}
+                  aria-pressed={edits().status === status}
+                  onClick={() => change({ status })}
+                >
+                  {STATUS_LABELS[status]}
+                </button>
+              )}
+            </For>
           </div>
         </section>
 
         <section class="block">
           <h2 class="block-label">評価</h2>
-          <div class="stars" role="img" aria-label={ratingLabel()}>
-            <For each={filledStars(rating())}>{(filled) => <Star filled={filled} />}</For>
+          <div class="stars">
+            <For each={filledStars(edits().rating)}>
+              {(filled, index) => (
+                <button
+                  type="button"
+                  class="starbtn"
+                  aria-label={`評価を${index() + 1}にする`}
+                  aria-pressed={filled}
+                  onClick={() => pickRating(index() + 1)}
+                >
+                  <Star filled={filled} />
+                </button>
+              )}
+            </For>
+            <span class="stars-note">
+              {edits().rating === null ? '未評価' : `${edits().rating} / ${MAX_RATING}`}
+            </span>
           </div>
         </section>
 
         <section class="block">
-          <h2 class="block-label">メモ</h2>
-          <Show when={props.entry.memo} fallback={<p class="memo empty-value">まだ書いていません</p>}>
-            {(memo) => <p class="memo">{memo()}</p>}
-          </Show>
+          <label class="block-label" for="memo">
+            メモ
+          </label>
+          <textarea
+            id="memo"
+            class="memo-input"
+            rows="4"
+            placeholder="読んだ感想や、次に読むときの手がかり"
+            value={edits().memo}
+            onInput={(event) => change({ memo: event.currentTarget.value })}
+          />
+        </section>
+
+        <section class="block">
+          <label class="block-label" for="location">
+            置き場所
+          </label>
+          <input
+            id="location"
+            class="entry-input location-input"
+            type="text"
+            placeholder="リビング上段"
+            value={edits().location}
+            onInput={(event) => change({ location: event.currentTarget.value })}
+          />
         </section>
 
         <section class="block fields">
@@ -114,7 +214,7 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
           <Field label="出版年" when={book().publishedYear}>
             {book().publishedYear}
           </Field>
-          {/* ISBN はここには置かない。書名のすぐ下に出ているので二重になる */}
+          {/* ISBN はここには置かない。書名の下に出ているので二重になる */}
           <Field label="登録日" when={formatAddedAt(props.entry.addedAt)}>
             <span class="mono">{formatAddedAt(props.entry.addedAt)}</span>
           </Field>
@@ -144,6 +244,21 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
           )}
         </Show>
       </div>
+
+      <footer class="actions">
+        <Show when={error()}>{(message) => <p class="error inline">{message()}</p>}</Show>
+        <Show when={done()}>
+          <p class="saved-note">保存しました</p>
+        </Show>
+        <button
+          type="button"
+          class="btn primary"
+          disabled={!dirty() || saving()}
+          onClick={save}
+        >
+          {saving() ? '保存しています…' : '保存'}
+        </button>
+      </footer>
     </main>
   )
 }
