@@ -15,6 +15,7 @@ supabase
 src/lib/__fixtures__
 src/test
 
-# Claude Code のローカル設定。git では無視しているが Vercel は .gitignore を
-# 読まないため、ここでも外す
+# Claude Code の設定。ビルドにもアプリの動作にも関係しない。
+# .gitignore が無視しているのは .claude/*.local.* だけで、ここに追跡対象の
+# ファイルが増えても運ばれないようにしておく
 .claude
