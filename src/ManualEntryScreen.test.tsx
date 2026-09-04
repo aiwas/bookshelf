@@ -2,8 +2,24 @@ import { render, screen } from '@solidjs/testing-library'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import ManualEntryScreen from './ManualEntryScreen.tsx'
+import type { Book } from './lib/book.ts'
+import type { SearchDeps } from './lib/search.ts'
 
 const noop = () => {}
+
+const SQL: Book = {
+  isbn13: '9784873115894',
+  title: 'SQLアンチパターン',
+  authors: ['Bill Karwin', '和田卓人'],
+  publisher: 'オライリー・ジャパン',
+  publishedYear: 2013,
+  coverUrl: null,
+  source: 'ndl',
+}
+
+function found(...books: Book[]): SearchDeps {
+  return { search: async () => books }
+}
 
 describe('ManualEntryScreen', () => {
   it('打ちかけの間は何も咎めない', async () => {
@@ -68,5 +84,79 @@ describe('ManualEntryScreen', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '戻る' }))
     expect(onBack).toHaveBeenCalled()
+  })
+
+  describe('書名で探す', () => {
+    it('見つかった候補を並べる', async () => {
+      render(() => <ManualEntryScreen onSubmit={noop} onBack={noop} deps={found(SQL)} />)
+
+      await userEvent.type(screen.getByLabelText('書名で探す'), 'SQLアンチパターン')
+      await userEvent.click(screen.getByRole('button', { name: '探す' }))
+
+      expect(await screen.findByText('1件見つかりました')).toBeInTheDocument()
+      expect(screen.getByText('オライリー・ジャパン · 2013')).toBeInTheDocument()
+    })
+
+    it('候補を選ぶと ISBN 欄が埋まり、そのまま追加できる', async () => {
+      const onSubmit = vi.fn()
+      render(() => <ManualEntryScreen onSubmit={onSubmit} onBack={noop} deps={found(SQL)} />)
+
+      await userEvent.type(screen.getByLabelText('書名で探す'), 'SQL')
+      await userEvent.click(screen.getByRole('button', { name: '探す' }))
+
+      await userEvent.click(await screen.findByRole('button', { name: /SQLアンチパターン/ }))
+      expect(screen.getByLabelText('ISBN（13桁）')).toHaveValue('9784873115894')
+
+      await userEvent.click(screen.getByRole('button', { name: 'この本を追加' }))
+      expect(onSubmit).toHaveBeenCalledWith('9784873115894')
+    })
+
+    it('書名の欄で Enter を押しても追加には進まない', async () => {
+      const onSubmit = vi.fn()
+      const search = vi.fn(async () => [SQL])
+      render(() => <ManualEntryScreen onSubmit={onSubmit} onBack={noop} deps={{ search }} />)
+
+      // ISBN が揃っていても、書名の欄の Enter は検索のためのもの
+      await userEvent.type(screen.getByLabelText('ISBN（13桁）'), '9784873115894')
+      await userEvent.type(screen.getByLabelText('書名で探す'), 'SQL{Enter}')
+
+      expect(search).toHaveBeenCalledWith('SQL')
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('1件も無ければそう伝える', async () => {
+      render(() => <ManualEntryScreen onSubmit={noop} onBack={noop} deps={found()} />)
+
+      await userEvent.type(screen.getByLabelText('書名で探す'), '実在しない本')
+      await userEvent.click(screen.getByRole('button', { name: '探す' }))
+
+      expect(await screen.findByText(/見つかりませんでした/)).toBeInTheDocument()
+    })
+
+    it('探せなかったときは「見つからなかった」と言わない', async () => {
+      // 相手の不調を「その本は無い」と伝えると、利用者は探すのをやめてしまう
+      const deps: SearchDeps = {
+        search: async () => {
+          throw new Error('503')
+        },
+      }
+      render(() => <ManualEntryScreen onSubmit={noop} onBack={noop} deps={deps} />)
+
+      await userEvent.type(screen.getByLabelText('書名で探す'), 'SQL')
+      await userEvent.click(screen.getByRole('button', { name: '探す' }))
+
+      expect(await screen.findByText(/探せませんでした/)).toBeInTheDocument()
+      expect(screen.queryByText(/見つかりませんでした/)).not.toBeInTheDocument()
+    })
+
+    it('書名が空のうちは探しに行かない', async () => {
+      const search = vi.fn(async () => [SQL])
+      render(() => <ManualEntryScreen onSubmit={noop} onBack={noop} deps={{ search }} />)
+
+      expect(screen.getByRole('button', { name: '探す' })).toBeDisabled()
+
+      await userEvent.type(screen.getByLabelText('書名で探す'), '   {Enter}')
+      expect(search).not.toHaveBeenCalled()
+    })
   })
 })

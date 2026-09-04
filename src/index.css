@@ -542,6 +542,168 @@ body {
   margin: auto -16px 0;
 }
 
+/* ---- 書名で探す ---- */
+
+/* 「ISBNがない本は」を挟む区切り線 */
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.or::before,
+.or::after {
+  content: "";
+  flex-grow: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* 虫めがねと入力欄と「探す」を1つの枠に収める */
+.lookup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  margin-top: 8px;
+  padding: 0 12px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.lookup:focus-within {
+  border-color: var(--accent);
+}
+
+.lookup svg {
+  flex: none;
+}
+
+.lookup-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  /* 16px 未満だと iOS が拡大する */
+  font-size: 16px;
+  color: var(--ink);
+  background: none;
+}
+
+.lookup-input:focus {
+  /* 枠は .lookup 側が出す。二重に囲まない */
+  outline: none;
+}
+
+.lookup .linklike {
+  flex: none;
+  min-height: 0;
+  padding: 0;
+}
+
+.lookup .linklike:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+/* 候補は画面の残り全部を使う。件数が読めないので、伸ばさずここだけ送る */
+.hits {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.hit {
+  width: 100%;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* 選んだ1件。ISBN 欄に入ったことを、押した場所のほうでも示す */
+.hit[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+}
+
+.hit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 本棚のタイルを小さくしたもの。書影があればそれを敷く */
+.hit-cover {
+  flex: none;
+  display: flex;
+  width: 46px;
+  height: 66px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-left: 3px solid rgba(27, 35, 32, 0.18);
+  border-radius: 3px;
+}
+
+/* 余白はタイル側ではなく文字側に持たせる。タイルに付けると
+   書影がそのぶん内側にずれて額縁のようになる */
+.hit-cover-text {
+  padding: 4px;
+  overflow: hidden;
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.hit-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hit-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hit-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.hit-author {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.hit-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
 /* 本の詳細 */
 
 .detail {
