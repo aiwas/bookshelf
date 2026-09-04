@@ -71,6 +71,26 @@ function itemToBook(item: string): Book | null {
 }
 
 /**
+ * レスポンスに並んだ item を、返ってきた順に Book へ潰す。
+ *
+ * 書名で引くとISBNを持たない資料（論文、記事、電子化された古典）も混ざるが、
+ * それらは登録に進めないのでここで落とす。同じ本が別レコードで返ることも
+ * あるため、ISBNが同じものは先に出てきた1件に畳む。
+ */
+export function booksFromNdlOpenSearch(xml: string): Book[] {
+  const seen = new Set<string>()
+  const books: Book[] = []
+
+  for (const item of pickAll(xml, 'item')) {
+    const book = itemToBook(item)
+    if (book === null || seen.has(book.isbn13)) continue
+    seen.add(book.isbn13)
+    books.push(book)
+  }
+  return books
+}
+
+/**
  * @param expectedIsbn13 探している本のISBN。渡すとそれに一致する item を選ぶ。
  *
  * isbn= は完全一致フィルタではなく、一致しない本が先頭に並ぶことがある。
@@ -78,11 +98,7 @@ function itemToBook(item: string): Book | null {
  * 目的の本は3件目にいた。期待するISBNが分かっているなら必ず渡すこと。
  */
 export function fromNdlOpenSearch(xml: string, expectedIsbn13?: string): Book | null {
-  for (const item of pickAll(xml, 'item')) {
-    const book = itemToBook(item)
-    if (book === null) continue
-    if (expectedIsbn13 === undefined) return book
-    if (book.isbn13 === expectedIsbn13) return book
-  }
-  return null
+  const books = booksFromNdlOpenSearch(xml)
+  if (expectedIsbn13 === undefined) return books[0] ?? null
+  return books.find((book) => book.isbn13 === expectedIsbn13) ?? null
 }

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- title=SQLアンチパターン&cnt=5 の実レスポンス。要素を間引いてある -->
+<rss version="2.0" xmlns:openSearch="http://a9.com/-/spec/opensearchrss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcndl="http://ndl.go.jp/dcndl/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <channel>
+    <title>国立国会図書館サーチ OpenSearch</title>
+    <description>Search results for title=SQLアンチパターン cnt=5</description>
+    <openSearch:totalResults>2</openSearch:totalResults>
+    <openSearch:startIndex>1</openSearch:startIndex>
+    <openSearch:itemsPerPage>5</openSearch:itemsPerPage>
+    <item>
+      <title>SQLアンチパターン</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I024193521</link>
+      <category>図書</category>
+      <dc:title>SQLアンチパターン</dc:title>
+      <dcndl:titleTranscription>エスキューエル アンチパターン</dcndl:titleTranscription>
+      <dc:creator>Karwin, Bill</dc:creator>
+      <dc:creator>和田, 卓人</dc:creator>
+      <dc:creator>和田, 省二</dc:creator>
+      <dc:creator>児島, 修</dc:creator>
+      <dc:publisher>オライリー・ジャパン</dc:publisher>
+      <dc:publisher>オーム社 (発売)</dc:publisher>
+      <dc:date xsi:type="dcterms:W3CDTF">2013</dc:date>
+      <dcterms:issued>2013.1</dcterms:issued>
+      <dc:extent>313p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">978-4-87311-589-4</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">024193521</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">22199139</dc:identifier>
+    </item>
+    <item>
+      <title>SQLアンチパターン : データベースプログラミングで陥りがちな失敗とその対策</title>
+      <link>https://ndlsearch.ndl.go.jp/books/R100000002-I034167175</link>
+      <category>図書</category>
+      <dc:title>SQLアンチパターン : データベースプログラミングで陥りがちな失敗とその対策</dc:title>
+      <dcndl:titleTranscription>エスキューエル アンチパターン</dcndl:titleTranscription>
+      <dc:creator>Karwin, Bill</dc:creator>
+      <dc:creator>和田, 卓人</dc:creator>
+      <dc:creator>児島, 修</dc:creator>
+      <dc:publisher>オライリー・ジャパン</dc:publisher>
+      <dc:publisher>オーム社</dc:publisher>
+      <dc:date xsi:type="dcterms:W3CDTF">2025</dc:date>
+      <dcterms:issued>2025.7</dcterms:issued>
+      <dc:extent>374p</dc:extent>
+      <dc:identifier xsi:type="dcndl:ISBN">978-4-8144-0074-4</dc:identifier>
+      <dc:identifier xsi:type="dcndl:NDLBibID">034167175</dc:identifier>
+      <dc:identifier xsi:type="dcndl:JPNO">24142438</dc:identifier>
+    </item>
+  </channel>
+</rss>

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { fromNdlOpenSearch } from './ndl.ts'
+import { booksFromNdlOpenSearch, fromNdlOpenSearch } from './ndl.ts'
 import xml from './__fixtures__/ndl-opensearch.xml?raw'
 import mixed from './__fixtures__/ndl-mixed.xml?raw'
+import titleSearch from './__fixtures__/ndl-title-search.xml?raw'
 
 /** item をひとつだけ持つ最小のレスポンスを組み立てる */
 function wrap(inner: string) {
@@ -93,5 +94,56 @@ describe('fromNdlOpenSearch', () => {
       // 071344391X で、13桁に変換されて返る
       expect(fromNdlOpenSearch(mixed)?.isbn13).toBe('9780713443912')
     })
+  })
+})
+
+describe('booksFromNdlOpenSearch', () => {
+  it('書名で引いたレスポンスから候補を並べる', () => {
+    expect(booksFromNdlOpenSearch(titleSearch)).toEqual([
+      {
+        isbn13: '9784873115894',
+        title: 'SQLアンチパターン',
+        authors: ['Bill Karwin', '和田卓人', '和田省二', '児島修'],
+        publisher: 'オライリー・ジャパン',
+        publishedYear: 2013,
+        coverUrl: null,
+        source: 'ndl',
+      },
+      {
+        isbn13: '9784814400744',
+        title: 'SQLアンチパターン : データベースプログラミングで陥りがちな失敗とその対策',
+        authors: ['Bill Karwin', '和田卓人', '児島修'],
+        publisher: 'オライリー・ジャパン',
+        publishedYear: 2025,
+        coverUrl: null,
+        source: 'ndl',
+      },
+    ])
+  })
+
+  it('並び順は相手が返した順のまま', () => {
+    expect(booksFromNdlOpenSearch(titleSearch).map((book) => book.publishedYear)).toEqual([
+      2013, 2025,
+    ])
+  })
+
+  it('ISBN を持たない item は落とす', () => {
+    // 書名検索には論文や記事も混じる。ISBN が無ければ登録に進めない
+    const titles = booksFromNdlOpenSearch(mixed).map((book) => book.title)
+    expect(titles).not.toContain('Climate change and food security in Eastern Europe : scenario report')
+  })
+
+  it('同じISBNが2件あっても1件に畳む', () => {
+    // NDL は同じ本を別レコードで返すことがある
+    const found = booksFromNdlOpenSearch(mixed).filter(
+      (book) => book.isbn13 === '9781234567897',
+    )
+    expect(found).toHaveLength(1)
+    expect(found[0]?.title).toBe('Holocène pour mémoire')
+  })
+
+  it('1件も無ければ空の配列', () => {
+    expect(booksFromNdlOpenSearch('<rss><channel></channel></rss>')).toEqual([])
+    expect(booksFromNdlOpenSearch('')).toEqual([])
   })
 })
