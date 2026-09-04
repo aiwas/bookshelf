@@ -1,5 +1,7 @@
 import type { Client } from './supabase.ts'
+import type { Book } from './book.ts'
 import type { UpdateDeps } from './edit.ts'
+import type { SearchDeps } from './search.ts'
 import type { AddDeps, ListDeps, ResolveDeps, ResolvedBook } from './shelf.ts'
 
 /**
@@ -62,6 +64,25 @@ export function resolveDeps(
         throw error
       }
       return data?.book ? toResolvedBook(data.book) : null
+    },
+  }
+}
+
+/**
+ * 書名で候補を探す。
+ *
+ * サインインを要求しない。探すだけの人にアカウントと本棚の行を作りたくない
+ * ので、Edge Function 側も JWT の検証を外してある。選んで登録する段で
+ * ReviewScreen が匿名サインインを済ませる。
+ */
+export function searchDeps(client: Client): SearchDeps {
+  return {
+    search: async (title) => {
+      const { data, error } = await client.functions.invoke<{ books: Book[] }>('search-books', {
+        body: { title },
+      })
+      if (error !== null) throw new Error(`書名で探せませんでした: ${error.message}`)
+      return data?.books ?? []
     },
   }
 }
