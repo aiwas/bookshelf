@@ -5,7 +5,7 @@
 dist
 
 # Supabase のマイグレーションと Edge Function。Vite のビルドには使わない。
-# functions/resolve-book/lib は src/lib へのシンボリックリンクなので、
+# functions/*/lib は src/lib へのシンボリックリンクなので、
 # 含めると同じソースを二重に運ぶことにもなる
 supabase
 

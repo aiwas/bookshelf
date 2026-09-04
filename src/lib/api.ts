@@ -54,7 +54,7 @@ export function resolveDeps(
     onProgress,
     invoke: async (isbn13) => {
       const { data, error } = await client.functions.invoke<{ book: BookRow | null }>(
-        'resolve-book',
+        'resolve-book-by-isbn',
         { body: { isbn: isbn13 } },
       )
 
@@ -78,9 +78,10 @@ export function resolveDeps(
 export function searchDeps(client: Client): SearchDeps {
   return {
     search: async (title) => {
-      const { data, error } = await client.functions.invoke<{ books: Book[] }>('search-books', {
-        body: { title },
-      })
+      const { data, error } = await client.functions.invoke<{ books: Book[] }>(
+        'search-books-by-title',
+        { body: { title } },
+      )
       if (error !== null) throw new Error(`書名で探せませんでした: ${error.message}`)
       return data?.books ?? []
     },
