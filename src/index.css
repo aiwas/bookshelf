@@ -601,10 +601,11 @@ body {
   outline: none;
 }
 
+/* 枠の中に収まる範囲で、指で押せる高さを残す */
 .lookup .linklike {
   flex: none;
-  min-height: 0;
-  padding: 0;
+  min-height: 44px;
+  padding: 0 4px;
 }
 
 .lookup .linklike:disabled {
@@ -655,6 +656,9 @@ body {
 .hit-cover {
   flex: none;
   display: flex;
+  /* 伸ばさない。伸ばすと書名を切る枠が枠いっぱいまで広がり、
+     切り落とした次の行が下から覗く */
+  align-items: flex-start;
   width: 46px;
   height: 66px;
   overflow: hidden;
@@ -666,13 +670,20 @@ body {
 /* 余白はタイル側ではなく文字側に持たせる。タイルに付けると
    書影がそのぶん内側にずれて額縁のようになる */
 .hit-cover-text {
-  padding: 4px;
-  overflow: hidden;
+  /* 下だけ余白を持たせない。切り落とした次の行はここに描かれ、
+     overflow は余白の外側までしか刈らないので、下から覗いてしまう */
+  padding: 4px 4px 0;
   font-size: 8px;
   font-weight: 500;
   line-height: 1.4;
   color: var(--ink);
   text-wrap: pretty;
+  /* タイルの高さにちょうど収まる行数。切らないと最後の1行が
+     途中で断ち落とされて、刷り損じのように見える */
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .hit-img {
