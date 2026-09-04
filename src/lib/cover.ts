@@ -1,3 +1,5 @@
+import type { RakutenCredentials } from './rakuten.ts'
+import { hasRakutenCredentials, rakutenHeaders, rakutenItems, rakutenUrl } from './rakuten.ts'
 import type { FetchLike } from './resolver.ts'
 
 /**
@@ -16,6 +18,7 @@ export type CoverSource = (isbn13: string, doFetch: FetchLike) => Promise<string
 /** どこにも当たらなかったとき用。設定が無い環境でも動くようにする */
 export const noCoverSource: CoverSource = async () => null
 
+/** ISBN・JAN のどちらでも引ける横断検索。書影はこれで足りる */
 const RAKUTEN_ENDPOINT =
   'https://openapi.rakuten.co.jp/services/api/BooksTotal/Search/20170404'
 
@@ -28,33 +31,6 @@ interface RakutenItem {
 
 function textOf(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null
-}
-
-/**
- * 応答から書誌を取り出す。
- *
- * formatVersion=2 を指定しているので Items にはそのまま中身が並ぶ。
- * 指定しないと要素が { "Item": {...} } で包まれてくる。
- */
-function itemsOf(body: unknown): RakutenItem[] {
-  const items = (body as { Items?: unknown })?.Items
-  return Array.isArray(items) ? (items as RakutenItem[]) : []
-}
-
-/**
- * 楽天ウェブサービスの資格情報。
- *
- * アプリIDとアクセスキーは別物で、両方欠かせない。siteUrl はアプリ登録時に
- * 「許可するWebサイト」として届け出たURL。新しい楽天APIはブラウザからの
- * 呼び出しを前提にしていて、Referer と Origin の両方が無いと
- * REQUEST_CONTEXT_BODY_HTTP_REFERRER_MISSING で弾かれる。サーバから呼ぶ場合は
- * 自分で付けるしかない。
- */
-export interface RakutenCredentials {
-  applicationId: string
-  accessKey: string
-  /** アプリに登録した自分のサイトのURL。例: https://example.com */
-  siteUrl: string
 }
 
 /**
@@ -72,31 +48,21 @@ export interface RakutenCredentials {
  * null を返していたため、原因の切り分けに実機での往復を何度も要した。
  */
 export function rakutenCoverSource(credentials: RakutenCredentials): CoverSource {
-  const { applicationId, accessKey, siteUrl } = credentials
-  if (applicationId === '' || accessKey === '' || siteUrl === '') return noCoverSource
-
-  const origin = siteUrl.replace(/\/+$/, '')
+  if (!hasRakutenCredentials(credentials)) return noCoverSource
 
   return async (isbn13, doFetch) => {
-    const url = new URL(RAKUTEN_ENDPOINT)
-    url.searchParams.set('applicationId', applicationId)
-    url.searchParams.set('accessKey', accessKey)
-    url.searchParams.set('isbnjan', isbn13)
-    url.searchParams.set('format', 'json')
-    // Items の要素を入れ子にせず、そのまま並べて返させる
-    url.searchParams.set('formatVersion', '2')
-    url.searchParams.set('hits', '1')
+    const url = rakutenUrl(RAKUTEN_ENDPOINT, credentials, { isbnjan: isbn13, hits: '1' })
 
     try {
       const response = await doFetch(url.toString(), {
-        headers: { Referer: `${origin}/`, Origin: origin },
+        headers: rakutenHeaders(credentials.siteUrl),
       })
       if (!response.ok) {
         console.warn(`書影の取得に失敗しました: 楽天が ${response.status} を返しました`)
         return null
       }
 
-      for (const item of itemsOf(await response.json())) {
+      for (const item of rakutenItems(await response.json()) as RakutenItem[]) {
         // 頼んだ本と違うものが返ってきたら使わない
         if (textOf(item.isbn) !== isbn13) continue
         return (
