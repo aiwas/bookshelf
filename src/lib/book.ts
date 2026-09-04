@@ -1,6 +1,6 @@
-import { isIsbn13 } from './isbn.ts'
+import { isIsbn13, toIsbn13 } from './isbn.ts'
 
-export type BookSource = 'openbd' | 'ndl' | 'google' | 'manual'
+export type BookSource = 'openbd' | 'ndl' | 'google' | 'rakuten' | 'manual'
 
 /** 書誌。どのAPIから引いても最終的にこの形に潰す */
 export interface Book {
@@ -90,5 +90,68 @@ export function fromOpenBd(record: unknown): Book | null {
     publishedYear: toYear(summary?.pubdate),
     coverUrl: textOf(summary?.cover),
     source: 'openbd',
+  }
+}
+
+interface RakutenBookItem {
+  title?: unknown
+  author?: unknown
+  publisherName?: unknown
+  salesDate?: unknown
+  isbn?: unknown
+  smallImageUrl?: unknown
+  mediumImageUrl?: unknown
+  largeImageUrl?: unknown
+}
+
+/**
+ * 楽天の人名を読める形に直す。
+ *
+ * 目録形式の openBD や国会図書館サーチと違い、楽天は「夏目 漱石」と
+ * 姓名を空白で割って返してくる。同じ本が供給元によって別の表記になると
+ * 本棚で並べたときに揃わないので、和文はここで詰める。
+ * 欧文の空白は語の区切りなので残す。
+ */
+function normalizeRakutenName(raw: string): string | null {
+  const value = raw.trim()
+  if (value === '') return null
+  return /[A-Za-z]/.test(value) ? value.replace(/\s+/g, ' ') : value.replace(/\s+/g, '')
+}
+
+/**
+ * 楽天ブックスの検索結果1件を Book に潰す。
+ *
+ * ISBN を持たない商品（セット売りには JAN が入る）は登録に進めないので落とす。
+ * toIsbn13 が 978/979 で始まらないものを弾くため、判定はそこに任せてある。
+ */
+export function fromRakutenItem(item: unknown): Book | null {
+  if (item === null || typeof item !== 'object') return null
+  const record = item as RakutenBookItem
+
+  const rawIsbn = textOf(record.isbn)
+  const isbn13 = rawIsbn === null ? null : toIsbn13(rawIsbn)
+  if (isbn13 === null) return null
+
+  const title = textOf(record.title)
+  if (title === null) return null
+
+  const authors = (textOf(record.author) ?? '')
+    .split('/')
+    .map(normalizeRakutenName)
+    .filter((name): name is string => name !== null)
+
+  return {
+    isbn13,
+    title,
+    authors,
+    publisher: textOf(record.publisherName),
+    // salesDate は「2017年07月21日頃」「2003年06月」など揺れるが、
+    // どれも先頭4桁が発行年なので toYear がそのまま使える
+    publishedYear: toYear(record.salesDate),
+    coverUrl:
+      textOf(record.largeImageUrl) ??
+      textOf(record.mediumImageUrl) ??
+      textOf(record.smallImageUrl),
+    source: 'rakuten',
   }
 }
