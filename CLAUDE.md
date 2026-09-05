@@ -99,6 +99,12 @@ ISBN から1冊を引くのと、書名から候補を並べるのは別物と�
   **最終利用日**で測る。作成日で測ると使い続けている本棚まで消える。
 - `cron.job` は直接 UPDATE できない（`supabase_admin` の持ち物）。
   スケジュールの変更も `cron.schedule()` を同じジョブ名で呼び直す。
+- **`npx supabase db push` は使わない。** マイグレーションは MCP の
+  `apply_migration` で当てている。あちらは自分でバージョンを振るので、
+  `supabase/migrations/` のファイル名とリモートの `version` は一致しない
+  （対応するのは名前のほう）。`db push` を打つとローカルの全ファイルが
+  未適用に見えて、`init_schema` から流し直そうとする。
+  適用後は `npm run gen:types` で型を生成し直す。
 
 ### アカウント
 
