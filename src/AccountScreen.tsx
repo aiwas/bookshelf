@@ -97,8 +97,8 @@ export default function AccountScreen(props: AccountScreenProps) {
               <p class="text-[12px] text-muted">登録済みのメールアドレス</p>
               <p class="mt-2 text-[15px] font-bold break-all">{email()}</p>
               <p class="mt-4 text-[13px] leading-[1.8] text-muted text-pretty">
-                この本棚はアカウントに紐づいています。別の端末からも、同じメールアドレスで
-                サインインすれば同じ本棚が開きます。
+                {/* JSX は改行と字下げを空白1つに潰すので、和文は1行に収める */}
+                この本棚はアカウントに紐づいています。別の端末からも、同じメールアドレスでサインインすれば同じ本棚が開きます。
               </p>
               <button
                 type="button"
@@ -112,8 +112,7 @@ export default function AccountScreen(props: AccountScreenProps) {
             <Match when={state() === 'anonymous'}>
               <p class="text-[15px] font-bold">この本棚はこの端末にだけ保存されています</p>
               <p class="mt-2 text-[13px] leading-[1.8] text-muted text-pretty">
-                メールアドレスを登録すると、別の端末からも開けるようになります。
-                登録しないままでいると、しばらく使わないうちに蔵書ごと消えます。
+                メールアドレスを登録すると、別の端末からも開けるようになります。登録しないままでいると、しばらく使わないうちに蔵書ごと消えます。
               </p>
               {emailForm('メールアドレス', '登録する', () =>
                 send((raw) => deps().link(raw)),

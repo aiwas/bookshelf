@@ -348,9 +348,10 @@ export default function ShelfScreen(props: ShelfScreenProps) {
           class="flex flex-none cursor-pointer items-center justify-between gap-3 border-b border-border bg-accent-weak px-4 py-3 text-left"
           onClick={props.onAccount}
         >
+          {/* 1行に収める。JSX は改行と字下げを空白1つに潰すので、
+              和文を折り返して書くと文中に空白が入ってしまう */}
           <span class="text-[12px] leading-[1.7] text-ink-2 text-pretty">
-            この本棚はこの端末にだけ保存されています。メールを登録すると、
-            別の端末からも開けます
+            この本棚はこの端末にだけ保存されています。メールを登録すると別の端末からも開けます
           </span>
           <span class="flex-none text-[13px] font-bold text-accent">登録</span>
         </button>
