@@ -13,6 +13,14 @@ describe('ScanScreen', () => {
     expect(screen.getByText('まだ何も読み取っていません')).toBeInTheDocument()
   })
 
+  it('計測の表示は出さない', () => {
+    // 読み取りの実証のために出していたもの。完成形の画面には要らない
+    render(() => <ScanScreen onReview={noop} onBack={noop} onManual={noop} />)
+
+    expect(screen.queryByText('ms / フレーム')).not.toBeInTheDocument()
+    expect(screen.queryByText('秒')).not.toBeInTheDocument()
+  })
+
   it('ネイティブ実装が無い環境では wasm と表示する', () => {
     // jsdom には BarcodeDetector が無いため、ポリフィル側が使われる
     render(() => <ScanScreen onReview={noop} onBack={noop} onManual={noop} />)

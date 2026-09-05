@@ -26,18 +26,14 @@ export default function ScanScreen(props: ScanScreenProps) {
   const [preparing, setPreparing] = createSignal(false)
   const [running, setRunning] = createSignal(false)
   const [hits, setHits] = createSignal<Hit[]>([])
-  const [decodeMs, setDecodeMs] = createSignal(0)
   const [flash, setFlash] = createSignal(false)
   const [torchOn, setTorchOn] = createSignal(false)
   const [torchAvailable, setTorchAvailable] = createSignal(false)
-  const [elapsed, setElapsed] = createSignal(0)
 
   let video!: HTMLVideoElement
   let stream: MediaStream | undefined
   let canvas: HTMLCanvasElement | undefined
   let stopped = false
-  let startedAt = 0
-  let ticker: ReturnType<typeof setInterval> | undefined
 
   const scanner = createScanner({ decode: createBarcodeDecode() })
 
@@ -59,10 +55,7 @@ export default function ScanScreen(props: ScanScreenProps) {
     const roi = grabRoi()
     if (!roi) return
 
-    const began = performance.now()
     const confirmed = await scanner.scan(roi)
-    setDecodeMs(Math.round(performance.now() - began))
-
     if (confirmed.length === 0) return
 
     // 合図は振動のみ。ただし Safari に navigator.vibrate は無いので、
@@ -71,7 +64,6 @@ export default function ScanScreen(props: ScanScreenProps) {
     setFlash(true)
     setTimeout(() => setFlash(false), 180)
 
-    startedAt ||= performance.now()
     const at = performance.now()
     setHits((prev) => [...confirmed.map((isbn) => ({ isbn, atMs: at })), ...prev])
   }
@@ -118,10 +110,6 @@ export default function ScanScreen(props: ScanScreenProps) {
       stopped = false
       setRunning(true)
       loop()
-
-      ticker = setInterval(() => {
-        if (startedAt) setElapsed((performance.now() - startedAt) / 1000)
-      }, 200)
     } catch (cause) {
       setPreparing(false)
       setError(
@@ -133,7 +121,6 @@ export default function ScanScreen(props: ScanScreenProps) {
   function stop() {
     stopped = true
     setRunning(false)
-    if (ticker) clearInterval(ticker)
     if (stream) stopStream(stream)
     stream = undefined
   }
@@ -141,8 +128,6 @@ export default function ScanScreen(props: ScanScreenProps) {
   function reset() {
     scanner.reset()
     setHits([])
-    setElapsed(0)
-    startedAt = 0
   }
 
   async function toggleTorch() {
@@ -171,21 +156,6 @@ export default function ScanScreen(props: ScanScreenProps) {
         <div class="roi" classList={{ 'roi-flash': flash() }} />
         <p class="hint">上段のISBNだけを読みます</p>
       </div>
-
-      <section class="readout">
-        <div class="stat">
-          <span class="stat-value">{hits().length}</span>
-          <span class="stat-label">冊</span>
-        </div>
-        <div class="stat">
-          <span class="stat-value">{elapsed().toFixed(1)}</span>
-          <span class="stat-label">秒</span>
-        </div>
-        <div class="stat">
-          <span class="stat-value">{decodeMs()}</span>
-          <span class="stat-label">ms / フレーム</span>
-        </div>
-      </section>
 
       <Show when={error()}>
         {(message) => <p class="error">{message()}</p>}
