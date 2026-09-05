@@ -261,10 +261,16 @@ export default function ScanScreen(props: ScanScreenProps) {
         >
           {/* 補助のボタンは文字が折り返さない幅までに留める。
               余った幅は、読み取った本を持って進むボタンに渡す */}
+          {/* 押しても文言しか変わらないと、点いたのかどうかが分からない。
+              明かりが点いている状態を明るい面で表して、白黒を入れ替える */}
           <Show when={torchAvailable()}>
             <button
               type="button"
-              class="min-h-[52px] flex-none cursor-pointer rounded-[10px] border border-border bg-surface px-3.5 text-[15px] font-bold whitespace-nowrap text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              class="min-h-[52px] flex-none cursor-pointer rounded-[10px] border px-3.5 text-[15px] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              classList={{
+                'border-ink bg-ink text-surface': !torchOn(),
+                'border-ink bg-surface text-ink': torchOn(),
+              }}
               onClick={toggleTorch}
             >
               ライト {torchOn() ? 'ON' : 'OFF'}
