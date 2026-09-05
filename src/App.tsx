@@ -1,10 +1,12 @@
 import { Match, Switch, createSignal } from 'solid-js'
 import AccountScreen from './AccountScreen.tsx'
 import BookDetailScreen from './BookDetailScreen.tsx'
+import LibrarySettingsScreen from './LibrarySettingsScreen.tsx'
 import ManualEntryScreen from './ManualEntryScreen.tsx'
 import ReviewScreen from './ReviewScreen.tsx'
 import ScanScreen from './ScanScreen.tsx'
 import ShelfScreen from './ShelfScreen.tsx'
+import type { Library } from './lib/library.ts'
 import type { ShelfEntry } from './lib/shelf.ts'
 
 /**
@@ -28,6 +30,7 @@ type View =
   | { name: 'detail'; entry: ShelfEntry }
   | { name: 'manual'; back: View }
   | { name: 'account'; back: View }
+  | { name: 'library'; library: Library; deletable: boolean; back: View }
 
 export default function App() {
   const [view, setView] = createSignal<View>({ name: 'shelf' })
@@ -56,6 +59,12 @@ export default function App() {
     return current.name === 'account' ? current : undefined
   }
 
+  /** 本棚そのものの設定。消せるかどうかは呼んだ側が数えて渡す */
+  const librarySettings = () => {
+    const current = view()
+    return current.name === 'library' ? current : undefined
+  }
+
   const SHELF: View = { name: 'shelf' }
   const SCAN: View = { name: 'scan' }
 
@@ -69,10 +78,25 @@ export default function App() {
           onManual={() => setView({ name: 'manual', back: SHELF })}
           onAccount={() => setView({ name: 'account', back: SHELF })}
           onOpen={(entry) => setView({ name: 'detail', entry })}
+          onSettings={(library, deletable) =>
+            setView({ name: 'library', library, deletable, back: SHELF })
+          }
         />
       </Match>
       <Match when={account()}>
         {(current) => <AccountScreen onBack={() => setView(current().back)} />}
+      </Match>
+      {/* 名前を変えても消しても、本棚へ帰れば作り直されるので読み直しは要らない。
+          消した本棚を覚えたままでも、開き直すときに先頭へ落ちる */}
+      <Match when={librarySettings()}>
+        {(current) => (
+          <LibrarySettingsScreen
+            library={current().library}
+            deletable={current().deletable}
+            onBack={() => setView(current().back)}
+            onDeleted={() => setView(SHELF)}
+          />
+        )}
       </Match>
       <Match when={detail()}>
         {(current) => <BookDetailScreen entry={current().entry} onBack={() => setView(SHELF)} />}
