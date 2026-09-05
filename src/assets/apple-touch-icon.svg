@@ -1,0 +1,20 @@
+<!--
+  public/apple-touch-icon.png の元。iOS は SVG の favicon を読まないので、
+  180x180 に書き出した PNG の方を配信する。このファイルは public/ に置いて
+  いないので配信されない。書き出しは以下。
+
+    npx @resvg/resvg-js-cli --fit-width 180 \
+      src/assets/apple-touch-icon.svg public/apple-touch-icon.png
+
+  public/favicon.svg と違って角を丸めず、透過も持たせていない。iOS は角丸を
+  自分で切るので、こちらで丸めると角が二重になり、透過部分は黒く埋まる。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="180" height="180">
+  <rect width="32" height="32" fill="#2e6f5e"/>
+  <g fill="#ffffff">
+    <rect x="6" y="8" width="4" height="16"/>
+    <rect x="12" y="8" width="2" height="16"/>
+    <rect x="16" y="8" width="4" height="16"/>
+    <rect x="22" y="8" width="4" height="16"/>
+  </g>
+</svg>
