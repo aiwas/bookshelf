@@ -1,9 +1,10 @@
 /// <reference types="vitest/config" />
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import solid from 'vite-plugin-solid'
 
 export default defineConfig({
-  plugins: [solid()],
+  plugins: [tailwindcss(), solid()],
   // Solid が本体とテストで二重に読み込まれるのを防ぐ。
   // これを外すと "computations created outside a createRoot" 系で落ちる。
   resolve: {

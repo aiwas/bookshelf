@@ -1,3 +1,60 @@
+@import "tailwindcss";
+
+/*
+ * 画面の色と書体。モックアップで決めた値をそのまま持ってくる。
+ *
+ * @theme に置くと Tailwind がユーティリティを生やす（--color-accent なら
+ * bg-accent / text-accent / border-accent）。値は素の CSS 変数としても
+ * 使えるので、ユーティリティで書けないところからも参照できる。
+ */
+@theme {
+  --color-paper: #f7f8f7;
+  --color-surface: #ffffff;
+  --color-ink: #1b2320;
+  --color-ink-2: #4a5551;
+  --color-muted: #7b8783;
+  --color-border: #e2e7e4;
+  --color-accent: #2e6f5e;
+  --color-accent-weak: #eaf2ee;
+  --color-warn: #b4531f;
+  /* 警告の下地。文字色と対で使う */
+  --color-warn-weak: #fbeee4;
+  /* ファインダーの下地。映像が来る前の黒 */
+  --color-lens: #141c19;
+
+  --font-sans: "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  /*
+   * Tailwind の preflight は html に line-height: 1.5 を敷く。この画面は
+   * 行間を指定していない箇所がブラウザ既定（normal）で組まれている前提で
+   * 余白を決めてあるので、戻す。行間が要るところは各所で個別に指定している。
+   */
+  html {
+    line-height: normal;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /*
+   * preflight のプレースホルダーは currentColor の50%。文字色が濃い入力欄では
+   * 黒っぽい灰になり、補助の文字として読める濃さから外れる。
+   * 他の補助表示と同じ muted に揃える。
+   */
+  ::placeholder {
+    color: var(--color-muted);
+  }
+}
+
+/* ここから下は移行待ちの旧スタイル。画面ごとに減らしていく */
+
 :root {
   --paper: #f7f8f7;
   --surface: #ffffff;
@@ -10,18 +67,6 @@
   --warn: #b4531f;
 
   color-scheme: light;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
 }
 
 .mono {
