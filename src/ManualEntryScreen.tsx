@@ -83,22 +83,27 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
   }
 
   return (
-    <main class="spike">
-      <header class="bar">
-        <button type="button" class="linklike" onClick={props.onBack}>
+    <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
+      <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
+        <button
+          type="button"
+          class="min-h-11 cursor-pointer py-2 text-[14px] text-accent"
+          onClick={props.onBack}
+        >
           戻る
         </button>
-        <span class="bar-title">手動で入力</span>
-        <span class="bar-spacer" />
+        <span class="text-[15px] font-bold">手動で入力</span>
+        <span class="size-11 flex-none" />
       </header>
 
-      <form class="entry" onSubmit={submit}>
-        <label class="entry-label" for="isbn">
+      <form class="flex min-h-0 flex-1 flex-col px-4 pt-5" onSubmit={submit}>
+        <label class="text-[12px] text-muted" for="isbn">
           ISBN（13桁）
         </label>
         <input
           id="isbn"
-          class="mono entry-input"
+          // 数字を1桁ずつ拾いやすいように離す。16px 未満だと iOS が拡大する
+          class="mt-2 h-[52px] rounded-[10px] border border-border bg-surface px-3.5 font-mono text-[18px] tracking-[0.12em] tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-accent"
           type="text"
           inputmode="numeric"
           autocomplete="off"
@@ -108,10 +113,15 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
           onInput={(event) => setRaw(event.currentTarget.value)}
         />
 
-        {/* 打っている途中は何も言わない。桁が揃ってから初めて可否を出す */}
+        {/* 打っている途中は何も言わない。桁が揃ってから初めて可否を出す。
+            文言が入れ替わっても入力欄が動かないよう、高さを先に取っておく */}
         <p
-          class="entry-note"
-          classList={{ ok: check().state === 'ok', bad: check().state === 'invalid' }}
+          class="mt-2.5 flex min-h-5 items-center gap-1.5 text-[12px]"
+          classList={{
+            'text-muted': check().state !== 'ok' && check().state !== 'invalid',
+            'text-accent': check().state === 'ok',
+            'text-warn': check().state === 'invalid',
+          }}
         >
           <Show when={check().state === 'ok'}>
             <svg
@@ -134,15 +144,18 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
           </Show>
         </p>
 
-        <div class="or">
+        {/* 「ISBNがない本は」を挟む区切り線 */}
+        <div class="my-[18px] flex items-center gap-3 text-[11px] text-muted before:h-px before:grow before:bg-border before:content-[''] after:h-px after:grow after:bg-border after:content-['']">
           <span>ISBNがない本は</span>
         </div>
 
-        <label class="entry-label" for="title">
+        <label class="text-[12px] text-muted" for="title">
           書名で探す
         </label>
-        <div class="lookup">
+        {/* 虫めがねと入力欄と「探す」を1つの枠に収める */}
+        <div class="mt-2 flex h-12 items-center gap-2 rounded-[10px] border border-border bg-surface px-3 text-muted focus-within:border-accent">
           <svg
+            class="flex-none"
             width="18"
             height="18"
             viewBox="0 0 24 24"
@@ -157,7 +170,9 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
           </svg>
           <input
             id="title"
-            class="lookup-input"
+            // 枠は外側が出す。二重に囲まないので focus の輪郭は消す。
+            // 16px 未満だと iOS が拡大する
+            class="min-w-0 flex-1 bg-none text-[16px] text-ink focus:outline-none"
             type="search"
             autocomplete="off"
             placeholder="書名の一部を入力"
@@ -165,9 +180,10 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
             onInput={(event) => setTitle(event.currentTarget.value)}
             onKeyDown={onTitleKey}
           />
+          {/* 枠の中に収まる範囲で、指で押せる高さを残す */}
           <button
             type="button"
-            class="linklike"
+            class="min-h-11 flex-none cursor-pointer px-1 text-[14px] text-accent disabled:cursor-default disabled:text-muted"
             disabled={!canSearch() || phase() === 'searching'}
             onClick={() => void search()}
           >
@@ -175,7 +191,10 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
           </button>
         </div>
 
-        <p class="entry-note" classList={{ bad: phase() === 'failed' }}>
+        <p
+          class="mt-2.5 flex min-h-5 items-center gap-1.5 text-[12px]"
+          classList={{ 'text-muted': phase() !== 'failed', 'text-warn': phase() === 'failed' }}
+        >
           <Show when={phase() === 'searching'}>探しています…</Show>
           <Show when={phase() === 'failed'}>
             探せませんでした。少し待ってからもう一度お試しください
@@ -188,32 +207,47 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
           </Show>
         </p>
 
-        <ul class="hits">
+        {/* 候補は画面の残り全部を使う。件数が読めないので、伸ばさずここだけ送る */}
+        <ul class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
           <For each={hits()}>
             {(book) => (
               <li>
+                {/* 選んだ1件は、ISBN 欄に入ったことを押した場所のほうでも示す */}
                 <button
                   type="button"
-                  class="hit"
+                  class="flex w-full cursor-pointer items-center gap-3.5 rounded-[10px] border border-border bg-surface p-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent-weak"
                   aria-pressed={check().isbn13 === book.isbn13}
                   onClick={() => setRaw(book.isbn13)}
                 >
                   {/* 楽天は書影を添えてくる。国会図書館サーチは持っていないので、
-                      その場合は本棚と同じく書名を刷ったタイルで代える */}
-                  <span class="hit-cover" style={{ background: coverTint(book.title) }}>
+                      その場合は本棚と同じく書名を刷ったタイルで代える。
+                      items-start にしてあるのは、伸ばすと書名を切る枠が広がって
+                      切り落とした次の行が下から覗くため */}
+                  <span
+                    class="flex h-[66px] w-[46px] flex-none items-start overflow-hidden rounded-[3px] border border-border border-l-[3px] border-l-ink/18"
+                    style={{ background: coverTint(book.title) }}
+                  >
                     <Show
                       when={book.coverUrl}
-                      fallback={<span class="hit-cover-text">{book.title}</span>}
+                      fallback={
+                        // 余白は下だけ持たせない。切り落とした次の行はそこに
+                        // 描かれ、overflow は余白の外側までしか刈らない
+                        <span class="line-clamp-5 px-1 pt-1 text-[8px] leading-[1.4] font-medium text-ink text-pretty">
+                          {book.title}
+                        </span>
+                      }
                     >
-                      {(url) => <img class="hit-img" src={url()} alt="" loading="lazy" />}
+                      {(url) => (
+                        <img class="h-full w-full object-cover" src={url()} alt="" loading="lazy" />
+                      )}
                     </Show>
                   </span>
-                  <span class="hit-body">
-                    <span class="hit-title">{book.title}</span>
+                  <span class="flex min-w-0 flex-col gap-1">
+                    <span class="text-[14px] font-bold text-ink">{book.title}</span>
                     <Show when={book.authors.length > 0}>
-                      <span class="hit-author">{book.authors.join(' / ')}</span>
+                      <span class="text-[12px] text-ink-2">{book.authors.join(' / ')}</span>
                     </Show>
-                    <span class="hit-meta">
+                    <span class="text-[11px] text-muted">
                       {[book.publisher, book.publishedYear].filter(Boolean).join(' · ')}
                     </span>
                   </span>
@@ -223,8 +257,13 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
           </For>
         </ul>
 
-        <footer class="actions">
-          <button type="submit" class="btn primary" disabled={check().state !== 'ok'}>
+        {/* 左右の余白は form のぶんを打ち消して、他の画面のフッタと幅を揃える */}
+        <footer class="mt-auto -mx-4 flex flex-none gap-2 border-t border-border px-4 pt-3 pb-[calc(24px+env(safe-area-inset-bottom))]">
+          <button
+            type="submit"
+            class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
+            disabled={check().state !== 'ok'}
+          >
             この本を追加
           </button>
         </footer>
