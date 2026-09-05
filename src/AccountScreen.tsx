@@ -1,4 +1,5 @@
 import { For, Match, Show, Switch, createMemo, createSignal, onMount } from 'solid-js'
+import { FiChevronRight } from 'solid-icons/fi'
 import NewLibraryForm from './NewLibraryForm.tsx'
 import { addLibrary, listLibraries } from './lib/api.ts'
 import type { AccountDeps, AccountState } from './lib/account.ts'
@@ -198,9 +199,7 @@ export default function AccountScreen(props: AccountScreenProps) {
                           {library.name}
                         </span>
                         <span class="flex-none text-[12px] text-muted">{library.count}冊</span>
-                        <svg class="flex-none text-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M9 6l6 6-6 6" />
-                        </svg>
+                        <FiChevronRight class="flex-none text-muted" size={16} stroke-width={1.6} />
                       </button>
                     </li>
                   )}

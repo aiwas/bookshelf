@@ -1,4 +1,5 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
+import { FiChevronDown, FiPlus, FiSettings } from 'solid-icons/fi'
 import NewLibraryForm from './NewLibraryForm.tsx'
 import { addLibrary, listDeps, listLibraries } from './lib/api.ts'
 import type { AccountState } from './lib/account.ts'
@@ -276,10 +277,7 @@ function LibrarySheet(props: {
                         aria-label={`${library.name}の設定`}
                         onClick={() => props.onSettings(library)}
                       >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="12" cy="12" r="3" />
-                          <path d="M12 3v2M12 19v2M4.2 7.5l1.7 1M18.1 15.5l1.7 1M4.2 16.5l1.7-1M18.1 8.5l1.7-1" />
-                        </svg>
+                        <FiSettings size={18} stroke-width={1.6} />
                       </button>
                     </li>
                   )}
@@ -476,10 +474,7 @@ export default function ShelfScreen(props: ShelfScreenProps) {
             aria-label="設定"
             onClick={props.onAccount}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3.2" />
-              <path d="M12 2.8v2.4M12 18.8v2.4M4.5 7.4l2.1 1.2M17.4 14.8l2.1 1.2M4.5 16.6l2.1-1.2M17.4 9.2l2.1-1.2" />
-            </svg>
+            <FiSettings size={20} stroke-width={1.6} />
           </button>
         </Show>
 
@@ -498,9 +493,7 @@ export default function ShelfScreen(props: ShelfScreenProps) {
               onClick={() => setSwitching(true)}
             >
               <span class="truncate text-[15px] font-bold text-ink">{library().name}</span>
-              <svg class="flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M6 9l6 6 6-6" />
-              </svg>
+              <FiChevronDown class="flex-none" size={16} stroke-width={1.8} />
             </button>
           )}
         </Show>
@@ -514,9 +507,7 @@ export default function ShelfScreen(props: ShelfScreenProps) {
             aria-expanded={adding()}
             onClick={() => setAdding(true)}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <FiPlus size={22} stroke-width={1.6} />
           </button>
         </Show>
       </header>
