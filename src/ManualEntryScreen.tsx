@@ -30,7 +30,7 @@ type Phase = 'idle' | 'searching' | 'done' | 'failed'
  * 引き受けるので、ここは ISBN を確定させるところまでを受け持つ。
  *
  * ISBN が手元に無い本のために書名でも探せる。ただし出口は増やさない。
- * 候補を選ぶと ISBN 欄が埋まるだけで、追加の口は「この本を追加」ひとつ。
+ * 候補を選ぶと ISBN 欄が埋まるだけで、追加の口は「この本を本棚に追加」ひとつ。
  */
 export default function ManualEntryScreen(props: ManualEntryScreenProps) {
   const [raw, setRaw] = createSignal('')
@@ -74,7 +74,7 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
   /**
    * 書名の欄で Enter を押されたら検索する。
    *
-   * 同じ form に入っているので、素通しすると「この本を追加」が動いてしまう。
+   * 同じ form に入っているので、素通しすると「この本を本棚に追加」が動いてしまう。
    */
   function onTitleKey(event: KeyboardEvent) {
     if (event.key !== 'Enter') return
@@ -264,7 +264,7 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
             class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
             disabled={check().state !== 'ok'}
           >
-            この本を追加
+            この本を本棚に追加
           </button>
         </footer>
       </form>

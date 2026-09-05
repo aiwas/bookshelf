@@ -28,7 +28,7 @@ describe('ManualEntryScreen', () => {
     await userEvent.type(screen.getByLabelText('ISBN（13桁）'), '978487')
 
     expect(screen.queryByText(/合いません/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'この本を追加' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'この本を本棚に追加' })).toBeDisabled()
   })
 
   it('桁が揃って check digit も合えばそう伝える', async () => {
@@ -37,7 +37,7 @@ describe('ManualEntryScreen', () => {
     await userEvent.type(screen.getByLabelText('ISBN（13桁）'), '9784873115894')
 
     expect(screen.getByText('チェックディジット一致')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'この本を追加' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'この本を本棚に追加' })).toBeEnabled()
   })
 
   it('チェックディジットが合わなければ知らせて、進ませない', async () => {
@@ -46,7 +46,7 @@ describe('ManualEntryScreen', () => {
     await userEvent.type(screen.getByLabelText('ISBN（13桁）'), '9784873115890')
 
     expect(screen.getByText('チェックディジットが合いません')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'この本を追加' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'この本を本棚に追加' })).toBeDisabled()
   })
 
   it('ハイフン付きで打っても通る', async () => {
@@ -54,7 +54,7 @@ describe('ManualEntryScreen', () => {
     render(() => <ManualEntryScreen onSubmit={onSubmit} onBack={noop} />)
 
     await userEvent.type(screen.getByLabelText('ISBN（13桁）'), '978-4-87311-589-4')
-    await userEvent.click(screen.getByRole('button', { name: 'この本を追加' }))
+    await userEvent.click(screen.getByRole('button', { name: 'この本を本棚に追加' }))
 
     expect(onSubmit).toHaveBeenCalledWith('9784873115894')
   })
@@ -64,7 +64,7 @@ describe('ManualEntryScreen', () => {
     render(() => <ManualEntryScreen onSubmit={onSubmit} onBack={noop} />)
 
     await userEvent.type(screen.getByLabelText('ISBN（13桁）'), '4873115655')
-    await userEvent.click(screen.getByRole('button', { name: 'この本を追加' }))
+    await userEvent.click(screen.getByRole('button', { name: 'この本を本棚に追加' }))
 
     expect(onSubmit).toHaveBeenCalledWith('9784873115658')
   })
@@ -107,7 +107,7 @@ describe('ManualEntryScreen', () => {
       await userEvent.click(await screen.findByRole('button', { name: /SQLアンチパターン/ }))
       expect(screen.getByLabelText('ISBN（13桁）')).toHaveValue('9784873115894')
 
-      await userEvent.click(screen.getByRole('button', { name: 'この本を追加' }))
+      await userEvent.click(screen.getByRole('button', { name: 'この本を本棚に追加' }))
       expect(onSubmit).toHaveBeenCalledWith('9784873115894')
     })
 
