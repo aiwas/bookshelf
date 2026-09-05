@@ -1,14 +1,41 @@
-import { Match, Show, Switch, createMemo, createSignal, onMount } from 'solid-js'
+import { For, Match, Show, Switch, createMemo, createSignal, onMount } from 'solid-js'
+import NewLibraryForm from './NewLibraryForm.tsx'
+import { addLibrary, listLibraries } from './lib/api.ts'
 import type { AccountDeps, AccountState } from './lib/account.ts'
 import { checkEmail } from './lib/account.ts'
-import { supabaseAccountDeps } from './lib/supabase.ts'
+import type { Library } from './lib/library.ts'
+import { canCreateLibrary } from './lib/library.ts'
+import { getSupabase, isSignedIn, supabaseAccountDeps } from './lib/supabase.ts'
 
 export type { AccountDeps }
 
+/**
+ * 本棚まわりの依存。AccountDeps とは別に持つ。
+ *
+ * あちらは lib/account.ts のもので、アカウントそのものを扱う。本棚は
+ * アカウントにぶら下がる別の話なので、型を混ぜない。
+ */
+export interface AccountLibraryDeps {
+  list(): Promise<Library[]>
+  create(name: string): Promise<string>
+}
+
+/** 本番の依存。Supabase を実際に叩く */
+export function supabaseAccountLibraryDeps(): AccountLibraryDeps {
+  return {
+    // サインインしていない人には本棚が無い。ここでアカウントを作らせない
+    list: async () => (await isSignedIn()) ? await listLibraries(getSupabase()) : [],
+    create: async (name) => await addLibrary(getSupabase(), localStorage, name),
+  }
+}
+
 export interface AccountScreenProps {
   onBack: () => void
+  /** 本棚そのものの設定へ。消せるかどうかは棚の数で決まるので一緒に渡す */
+  onSettings: (library: Library, deletable: boolean) => void
   /** 差し替え可能にしてあるのはテストのため */
   deps?: AccountDeps
+  libraryDeps?: AccountLibraryDeps
 }
 
 /** 送信の途中経過。押した直後に何も起きないように見えるのを防ぐ */
@@ -32,17 +59,29 @@ export default function AccountScreen(props: AccountScreenProps) {
   const [phase, setPhase] = createSignal<Phase>('idle')
   const [error, setError] = createSignal<string>()
 
+  const [libraries, setLibraries] = createSignal<Library[]>([])
+  const [naming, setNaming] = createSignal(false)
+
   const deps = () => props.deps ?? supabaseAccountDeps()
+  const libraryDeps = () => props.libraryDeps ?? supabaseAccountLibraryDeps()
   const ready = createMemo(() => checkEmail(input()) === 'ok')
 
   onMount(async () => {
     try {
       setState(await deps().state())
       setEmail(await deps().email())
+      setLibraries(await libraryDeps().list())
     } finally {
       setLoading(false)
     }
   })
+
+  /** 作った本棚をそのまま開く状態にして、一覧に並べ直す */
+  async function create(name: string) {
+    await libraryDeps().create(name)
+    setLibraries(await libraryDeps().list())
+    setNaming(false)
+  }
 
   /** 昇格とサインインは送るものが違うだけで、画面の動きは同じ */
   async function send(call: (raw: string) => ReturnType<AccountDeps['link']>) {
@@ -129,6 +168,76 @@ export default function AccountScreen(props: AccountScreenProps) {
               )}
             </Match>
           </Switch>
+
+          {/*
+            本棚の管理はここにも置く。切り替えのシートは本棚が2つ以上ない
+            と出ないので、1つしか持っていない人はここからしか名前を変え
+            られないし、2つ目も作れない。
+
+            メールを送った直後は、次にやること（リンクを踏む）だけを
+            残したいので出さない。
+          */}
+          <Show when={phase() !== 'sent' && libraries().length > 0}>
+            <section class="mt-10 border-t border-border pt-6">
+              <h2 class="text-[12px] text-muted">本棚</h2>
+
+              <ul class="mt-1 flex flex-col">
+                <For each={libraries()}>
+                  {(library) => (
+                    <li>
+                      <button
+                        type="button"
+                        class="flex min-h-[52px] w-full cursor-pointer items-center gap-2 border-b border-border text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                        aria-label={`${library.name} ${library.count}冊`}
+                        onClick={() => props.onSettings(library, libraries().length > 1)}
+                      >
+                        <span class="min-w-0 flex-1 truncate text-[15px] font-bold text-ink">
+                          {library.name}
+                        </span>
+                        <span class="flex-none text-[12px] text-muted">{library.count}冊</span>
+                        <svg class="flex-none text-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M9 6l6 6-6 6" />
+                        </svg>
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+
+              <Show when={canCreateLibrary(state())}>
+                <Show
+                  when={naming()}
+                  fallback={
+                    <button
+                      type="button"
+                      class="mt-4 min-h-[52px] w-full cursor-pointer rounded-[10px] border border-border bg-surface text-[15px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      onClick={() => setNaming(true)}
+                    >
+                      本棚を追加
+                    </button>
+                  }
+                >
+                  <div class="mt-4">
+                    <NewLibraryForm onCreate={create} />
+                    <button
+                      type="button"
+                      class="mt-1 min-h-11 w-full cursor-pointer py-2 text-[14px] text-muted"
+                      onClick={() => setNaming(false)}
+                    >
+                      やめる
+                    </button>
+                  </div>
+                </Show>
+              </Show>
+
+              {/* 増やせない理由を書く。ボタンが無いことだけでは分からない */}
+              <Show when={state() === 'anonymous'}>
+                <p class="mt-4 text-[13px] leading-[1.8] text-muted text-pretty">
+                  本棚を増やせるのは、メールアドレスを登録したあとです。
+                </p>
+              </Show>
+            </section>
+          </Show>
         </Show>
       </div>
     </main>

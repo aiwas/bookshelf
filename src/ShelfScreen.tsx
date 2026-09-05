@@ -1,10 +1,10 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
+import NewLibraryForm from './NewLibraryForm.tsx'
 import { addLibrary, listDeps, listLibraries } from './lib/api.ts'
 import type { AccountState } from './lib/account.ts'
 import type { Library } from './lib/library.ts'
 import {
   canCreateLibrary,
-  checkLibraryName,
   pickActive,
   readActiveLibraryId,
   writeActiveLibraryId,
@@ -226,31 +226,12 @@ function LibrarySheet(props: {
   onClose: () => void
 }) {
   const [naming, setNaming] = createSignal(false)
-  const [name, setName] = createSignal('')
-  const [creating, setCreating] = createSignal(false)
-  const [error, setError] = createSignal<string>()
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') props.onClose()
   }
   document.addEventListener('keydown', onKeyDown)
   onCleanup(() => document.removeEventListener('keydown', onKeyDown))
-
-  async function create(event: Event) {
-    event.preventDefault()
-    if (checkLibraryName(name()) !== 'ok' || creating()) return
-
-    setCreating(true)
-    setError(undefined)
-    try {
-      await props.onCreate(name())
-    } catch (cause) {
-      // 打った名前は残す。作り直せるようにしておく
-      setError(String(cause))
-    } finally {
-      setCreating(false)
-    }
-  }
 
   return (
     <div
@@ -317,36 +298,7 @@ function LibrarySheet(props: {
             </>
           }
         >
-          <form onSubmit={create}>
-            <label class="text-[12px] text-muted" for="new-library-name">
-              新しい本棚の名前
-            </label>
-            <input
-              id="new-library-name"
-              // 16px 未満だと iOS が入力欄にフォーカスした瞬間に画面を拡大する
-              class="mt-2 h-[52px] w-full rounded-[10px] border border-border bg-surface px-3.5 text-[16px] text-ink focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-accent"
-              type="text"
-              placeholder="技術書"
-              value={name()}
-              onInput={(event) => {
-                setName(event.currentTarget.value)
-                setError(undefined)
-              }}
-            />
-            <p class="mt-2.5 min-h-5 text-[12px] text-warn">
-              <Show when={error()}>{(message) => message()}</Show>
-              <Show when={error() === undefined && checkLibraryName(name()) === 'too-long'}>
-                本棚の名前が長すぎます
-              </Show>
-            </p>
-            <button
-              type="submit"
-              class="min-h-[52px] w-full cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
-              disabled={checkLibraryName(name()) !== 'ok' || creating()}
-            >
-              {creating() ? '作っています…' : '作る'}
-            </button>
-          </form>
+          <NewLibraryForm onCreate={props.onCreate} />
         </Show>
 
         {/* 背景を押せば閉じるが、それだけでは気づけない */}

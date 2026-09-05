@@ -84,7 +84,14 @@ export default function App() {
         />
       </Match>
       <Match when={account()}>
-        {(current) => <AccountScreen onBack={() => setView(current().back)} />}
+        {(current) => (
+          <AccountScreen
+            onBack={() => setView(current().back)}
+            onSettings={(library, deletable) =>
+              setView({ name: 'library', library, deletable, back: current() })
+            }
+          />
+        )}
       </Match>
       {/* 名前を変えても消しても、本棚へ帰れば作り直されるので読み直しは要らない。
           消した本棚を覚えたままでも、開き直すときに先頭へ落ちる */}
