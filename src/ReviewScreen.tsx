@@ -199,12 +199,13 @@ export default function ReviewScreen(props: ReviewScreenProps) {
         <Show
           when={outcome() === undefined}
           fallback={
+            // 押した先は本棚。onDone の行き先に合わせる
             <button
               type="button"
               class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
               onClick={props.onDone}
             >
-              スキャンに戻る
+              本棚を見る
             </button>
           }
         >

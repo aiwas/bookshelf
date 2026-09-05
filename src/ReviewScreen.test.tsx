@@ -85,6 +85,26 @@ describe('ReviewScreen', () => {
     expect(screen.getByText(/すでに持っていました/)).toBeInTheDocument()
   })
 
+  it('追加し終えたら本棚へ帰す', async () => {
+    // 行き先は本棚なので、ボタンの文言もそう名乗る
+    const onDone = vi.fn()
+    const add = async () => ({ added: 2, alreadyOwned: 0, failed: [] })
+    render(() => (
+      <ReviewScreen
+        isbns={[READABLE_ISBN, PRAGMATIC_ISBN]}
+        onBack={noop}
+        onDone={onDone}
+        deps={deps({ add })}
+      />
+    ))
+
+    await screen.findByText('リーダブルコード')
+    await userEvent.click(screen.getByRole('button', { name: '2冊を本棚に追加' }))
+
+    await userEvent.click(await screen.findByRole('button', { name: '本棚を見る' }))
+    expect(onDone).toHaveBeenCalled()
+  })
+
   it('照会に失敗したら理由を出す', async () => {
     const resolve = async () => {
       throw new Error('502 Bad Gateway')
