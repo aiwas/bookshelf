@@ -32,8 +32,10 @@ describe('ScanScreen', () => {
     expect(screen.queryByText('秒')).not.toBeInTheDocument()
   })
 
-  it('ネイティブ実装が無い環境では wasm と表示する', () => {
-    // jsdom には BarcodeDetector が無いため、ポリフィル側が使われる
+  it('開発中はどちらの実装で読んでいるかを出す', () => {
+    // jsdom には BarcodeDetector が無いため、ポリフィル側が使われる。
+    // テストは開発モードで走るのでバッジは出る
+    expect(import.meta.env.DEV).toBe(true)
     render(() => <ScanScreen onReview={noop} onBack={noop} onManual={noop} />)
     expect(screen.getByText('wasm')).toBeInTheDocument()
   })

@@ -21,6 +21,26 @@ export interface ScanScreenProps {
   onManual: () => void
 }
 
+/**
+ * どちらの実装で読めているかを示すバッジ。開発中だけ出す。
+ *
+ * 速さを追うときには要るが、利用者には関係がない。本番では代わりに
+ * 同じ幅の余白を置いて、見出しが中央からずれないようにする。
+ *
+ * JSX の中に条件を書かず関数に切り出してあるのは、ビルド時に
+ * import.meta.env.DEV が false へ畳まれたとき、この枝ごと落とすため。
+ * JSX 内の条件式は Solid が関数に包むので、文言が本番のバンドルに残る。
+ */
+function engineBadge() {
+  if (!import.meta.env.DEV) return <span class="bar-spacer" />
+
+  return (
+    <span class="engine" title="デコードに使われている実装">
+      {decodeEngine === 'native' ? 'ネイティブ' : 'wasm'}
+    </span>
+  )
+}
+
 export default function ScanScreen(props: ScanScreenProps) {
   const [error, setError] = createSignal<string>()
   const [preparing, setPreparing] = createSignal(false)
@@ -158,9 +178,7 @@ export default function ScanScreen(props: ScanScreenProps) {
           戻る
         </button>
         <span class="bar-title">スキャン</span>
-        <span class="engine" title="デコードに使われている実装">
-          {decodeEngine === 'native' ? 'ネイティブ' : 'wasm'}
-        </span>
+        {engineBadge()}
       </header>
 
       <div class="viewfinder">
