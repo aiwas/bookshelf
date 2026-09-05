@@ -81,8 +81,62 @@ function BookCard(props: { entry: ShelfEntry; onOpen: (entry: ShelfEntry) => voi
   )
 }
 
+/** 飾りのバーコード。太さの並びに意味は無い */
+const BARS = [2, 4, 2, 6, 3, 2, 5, 2, 3, 6, 2, 4, 2]
+
+/**
+ * 1冊も無い本棚。
+ *
+ * 0冊の棚に検索欄と「すべて 0 / 積読 0 …」の絞り込みを出しても、絞る先が
+ * 無い。ここでは棚の道具を全部しまって、次にやることだけを置く。
+ *
+ * 入口を2つ出すのは、カメラの無い端末のため。手入力への道がスキャン画面の
+ * 中にしか無いと、カメラを断った先でしか辿り着けない。
+ */
+function BlankShelf(props: { onScan: () => void; onManual: () => void }) {
+  return (
+    <main class="spike">
+      <header class="bar">
+        {/* まだ棚に何も無いので、ヘッダーの＋は出さない。
+            やることは下の2つのボタンに寄せる */}
+        <span class="bar-spacer" />
+        <span class="bar-title">本棚</span>
+        <span class="bar-spacer" />
+      </header>
+
+      <div class="blank">
+        <div class="barcode" aria-hidden="true">
+          <div class="barcode-frame">
+            <For each={BARS}>{(width) => <span style={{ width: `${width}px` }} />}</For>
+          </div>
+          <span class="mono barcode-digits">9 7 8 4 8 7 3 1 1 9 0 4 5</span>
+        </div>
+
+        <div class="blank-words">
+          <p class="blank-title">まだ1冊も登録されていません</p>
+          <p class="blank-note">
+            本の裏表紙にあるバーコードを読み取ると、
+            <br />
+            ここに並んでいきます。
+          </p>
+        </div>
+      </div>
+
+      <footer class="blank-actions">
+        <button type="button" class="btn primary" onClick={props.onScan}>
+          スキャンをはじめる
+        </button>
+        <button type="button" class="btn quiet" onClick={props.onManual}>
+          ISBNを入力
+        </button>
+      </footer>
+    </main>
+  )
+}
+
 export interface ShelfScreenProps {
   onScan: () => void
+  onManual: () => void
   onOpen: (entry: ShelfEntry) => void
   /** 差し替え可能にしてあるのはテストのため */
   deps?: ShelfDeps
@@ -114,7 +168,17 @@ export default function ShelfScreen(props: ShelfScreenProps) {
     }
   })
 
+  /**
+   * 棚そのものが空か。絞り込んだ結果の0件とは区別する。
+   * 読み込み中と失敗のときは、まだ空とは言えないので出さない
+   */
+  const blank = () => !loading() && error() === undefined && shelf().length === 0
+
   return (
+    <Show
+      when={!blank()}
+      fallback={<BlankShelf onScan={props.onScan} onManual={props.onManual} />}
+    >
     <main class="spike">
       <header class="bar">
         <span class="bar-spacer" />
@@ -155,16 +219,7 @@ export default function ShelfScreen(props: ShelfScreenProps) {
 
       <div class="shelf">
         <Show when={!loading()} fallback={<p class="empty">読み込んでいます…</p>}>
-          <Show
-            when={shown().length > 0}
-            fallback={
-              <p class="empty">
-                {shelf().length === 0
-                  ? 'まだ1冊も登録されていません。右上の＋から読み取ってください'
-                  : '見つかりませんでした'}
-              </p>
-            }
-          >
+          <Show when={shown().length > 0} fallback={<p class="empty">見つかりませんでした</p>}>
             <ul class="grid">
               <For each={shown()}>
                 {(item) => <BookCard entry={item} onOpen={props.onOpen} />}
@@ -174,5 +229,6 @@ export default function ShelfScreen(props: ShelfScreenProps) {
         </Show>
       </div>
     </main>
+    </Show>
   )
 }

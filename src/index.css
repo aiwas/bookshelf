@@ -484,6 +484,99 @@ body {
   object-fit: cover;
 }
 
+/* ---- まだ1冊も無い本棚 ---- */
+
+.blank {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* 上下の真ん中に置く。棚のように上から詰めると、空いた下半分が
+     読み込み待ちに見える */
+  justify-content: center;
+  gap: 28px;
+  padding: 0 32px;
+}
+
+.barcode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* 読み取る対象そのものを描く。何をする道具なのかを文より先に見せる */
+.barcode-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 132px;
+  height: 64px;
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.barcode-frame span {
+  flex: none;
+  height: 100%;
+  background: var(--ink);
+  /* 本物と間違えない濃さに落とす。飾りなので読ませない */
+  opacity: 0.18;
+}
+
+.barcode-digits {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.blank-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.blank-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.blank-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+/* 罫は引かない。上が空いているので、線で仕切ると下だけ重く見える */
+.blank-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 20px calc(32px + env(safe-area-inset-bottom));
+}
+
+/* .btn は横並びを前提に伸びるので、縦に積むここでは止める */
+.blank-actions .btn {
+  flex: none;
+}
+
+/* 二番手の入口。枠を持たせず、主のボタンと張り合わせない */
+.btn.quiet {
+  min-height: 48px;
+  color: var(--accent);
+  background: none;
+  border: 1px solid transparent;
+}
+
 /* 手動で入力 */
 
 .entry {

@@ -15,13 +15,17 @@ import type { ShelfEntry } from './lib/shelf.ts'
  * 起動時にはサインインしない。アカウントを作るのは一括登録に入ってから
  * （ReviewScreen 側）。各画面が自分に必要な認証を自分で用意するので、
  * ここでセッションの完了を待つ必要もない。
+ *
+ * 手動入力と一括登録は入口が複数あるので、戻り先を自分では決められない。
+ * 呼んだ側が back に画面ごと持たせる。空の本棚から手入力に入った人を
+ * スキャン画面に落とすと、頼んでいないカメラの許可を求めることになる。
  */
 type View =
   | { name: 'shelf' }
   | { name: 'scan' }
-  | { name: 'review'; isbns: readonly string[] }
+  | { name: 'review'; isbns: readonly string[]; back: View }
   | { name: 'detail'; entry: ShelfEntry }
-  | { name: 'manual' }
+  | { name: 'manual'; back: View }
 
 export default function App() {
   const [view, setView] = createSignal<View>({ name: 'shelf' })
@@ -38,40 +42,50 @@ export default function App() {
     return current.name === 'detail' ? current : undefined
   }
 
+  /** 手動入力中だけ、戻り先ごと返す */
+  const manual = () => {
+    const current = view()
+    return current.name === 'manual' ? current : undefined
+  }
+
+  const SHELF: View = { name: 'shelf' }
+  const SCAN: View = { name: 'scan' }
+
   return (
     <Switch>
       <Match when={view().name === 'shelf'}>
         <ShelfScreen
-          onScan={() => setView({ name: 'scan' })}
+          onScan={() => setView(SCAN)}
+          onManual={() => setView({ name: 'manual', back: SHELF })}
           onOpen={(entry) => setView({ name: 'detail', entry })}
         />
       </Match>
       <Match when={detail()}>
-        {(current) => (
-          <BookDetailScreen entry={current().entry} onBack={() => setView({ name: 'shelf' })} />
-        )}
+        {(current) => <BookDetailScreen entry={current().entry} onBack={() => setView(SHELF)} />}
       </Match>
       <Match when={view().name === 'scan'}>
         <ScanScreen
-          onReview={(isbns) => setView({ name: 'review', isbns })}
-          onBack={() => setView({ name: 'shelf' })}
-          onManual={() => setView({ name: 'manual' })}
+          onReview={(isbns) => setView({ name: 'review', isbns, back: SCAN })}
+          onBack={() => setView(SHELF)}
+          onManual={() => setView({ name: 'manual', back: SCAN })}
         />
       </Match>
-      <Match when={view().name === 'manual'}>
-        {/* 打った1冊も一括登録の画面に渡す。書誌の照会も重複の扱いも
-            そちらが既に持っているので、経路を分けない */}
-        <ManualEntryScreen
-          onSubmit={(isbn13) => setView({ name: 'review', isbns: [isbn13] })}
-          onBack={() => setView({ name: 'scan' })}
-        />
+      {/* 打った1冊も一括登録の画面に渡す。書誌の照会も重複の扱いも
+          そちらが既に持っているので、経路を分けない */}
+      <Match when={manual()}>
+        {(current) => (
+          <ManualEntryScreen
+            onSubmit={(isbn13) => setView({ name: 'review', isbns: [isbn13], back: current() })}
+            onBack={() => setView(current().back)}
+          />
+        )}
       </Match>
       <Match when={review()}>
         {(current) => (
           <ReviewScreen
             isbns={current().isbns}
-            onBack={() => setView({ name: 'scan' })}
-            onDone={() => setView({ name: 'shelf' })}
+            onBack={() => setView(current().back)}
+            onDone={() => setView(SHELF)}
           />
         )}
       </Match>
