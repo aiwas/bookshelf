@@ -46,7 +46,7 @@ export interface AccountScreenProps {
 type Phase = 'idle' | 'sending' | 'sent'
 
 /**
- * アカウントの画面。
+ * 設定の画面。アカウントと本棚を扱う。
  *
  * 匿名のままだと蔵書はこのブラウザの保存領域にしか紐づかない。別の端末から
  * 見られないし、使わないまま置くと後始末の対象になって蔵書ごと消える。
@@ -119,7 +119,8 @@ export default function AccountScreen(props: AccountScreenProps) {
         >
           戻る
         </button>
-        <span class="text-[15px] font-bold">アカウント</span>
+        {/* 入口が歯車になり、本棚の管理も入った。アカウントだけの画面ではない */}
+        <span class="text-[15px] font-bold">設定</span>
         <span class="size-11 flex-none" />
       </header>
 

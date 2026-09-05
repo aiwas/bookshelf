@@ -9,7 +9,7 @@ p_bulk[一括登録]
 p_manual[手動で入力]
 p_shelf[本棚]
 p_detail[書籍詳細]
-p_account[アカウント]
+p_account[設定]
 p_switch[切り替えシート]
 p_library[本棚の設定]
 
