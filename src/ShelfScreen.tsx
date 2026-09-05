@@ -52,22 +52,37 @@ function BookCard(props: { entry: ShelfEntry; onOpen: (entry: ShelfEntry) => voi
 
   return (
     <li>
-      <button type="button" class="card" onClick={() => props.onOpen(props.entry)}>
-        <div class="cover" style={{ background: coverTint(book().title) }}>
+      <button
+        type="button"
+        class="flex w-full cursor-pointer flex-col gap-1.5 text-left focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent"
+        onClick={() => props.onOpen(props.entry)}
+      >
+        {/* 実際の本の判型に近い比率。書影が入っても崩れない */}
+        <div
+          class="flex aspect-[102/146] items-start overflow-hidden rounded-[3px] border border-border border-l-[3px] border-l-ink/18"
+          style={{ background: coverTint(book().title) }}
+        >
           <Show
             when={cover()}
             fallback={
-              <span class="cover-text">
-                <span class="cover-title">{book().title}</span>
+              // 余白はタイル側ではなく文字側に持たせる。タイルに付けると
+              // 書影がそのぶん内側にずれて額縁のようになる。
+              // 書名を上、著者を下端に置いて本の表紙の割り付けに寄せる
+              <span class="flex h-full w-full flex-col justify-between gap-2 overflow-hidden p-2.5 text-pretty">
+                <span class="line-clamp-5 text-[11px] leading-[1.4] font-bold text-ink">
+                  {book().title}
+                </span>
                 <Show when={book().authors.length > 0}>
-                  <span class="cover-author">{book().authors.join(' / ')}</span>
+                  <span class="line-clamp-2 text-[10px] leading-[1.4] text-muted">
+                    {book().authors.join(' / ')}
+                  </span>
                 </Show>
               </span>
             }
           >
             {(url) => (
               <img
-                class="cover-img"
+                class="h-full w-full object-cover"
                 src={url()}
                 alt={book().title}
                 loading="lazy"
@@ -95,26 +110,36 @@ const BARS = [2, 4, 2, 6, 3, 2, 5, 2, 3, 6, 2, 4, 2]
  */
 function BlankShelf(props: { onScan: () => void; onManual: () => void }) {
   return (
-    <main class="spike">
-      <header class="bar">
+    <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
+      <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
         {/* まだ棚に何も無いので、ヘッダーの＋は出さない。
             やることは下の2つのボタンに寄せる */}
-        <span class="bar-spacer" />
-        <span class="bar-title">本棚</span>
-        <span class="bar-spacer" />
+        <span class="size-11 flex-none" />
+        <span class="text-[15px] font-bold">本棚</span>
+        <span class="size-11 flex-none" />
       </header>
 
-      <div class="blank">
-        <div class="barcode" aria-hidden="true">
-          <div class="barcode-frame">
-            <For each={BARS}>{(width) => <span style={{ width: `${width}px` }} />}</For>
+      {/* 上下の真ん中に置く。棚のように上から詰めると、空いた下半分が
+          読み込み待ちに見える */}
+      <div class="flex flex-1 flex-col items-center justify-center gap-7 px-8">
+        {/* 読み取る対象そのものを描く。何をする道具なのかを文より先に見せる */}
+        <div class="flex flex-col items-center gap-3.5" aria-hidden="true">
+          <div class="flex h-16 w-[132px] items-center justify-center gap-1 rounded-md border border-border bg-surface px-3.5">
+            {/* 本物と間違えない濃さに落とす。飾りなので読ませない */}
+            <For each={BARS}>
+              {(width) => (
+                <span class="h-full flex-none bg-ink opacity-18" style={{ width: `${width}px` }} />
+              )}
+            </For>
           </div>
-          <span class="mono barcode-digits">9 7 8 4 8 7 3 1 1 9 0 4 5</span>
+          <span class="font-mono text-[11px] tracking-[0.08em] tabular-nums text-muted">
+            9 7 8 4 8 7 3 1 1 9 0 4 5
+          </span>
         </div>
 
-        <div class="blank-words">
-          <p class="blank-title">まだ1冊も登録されていません</p>
-          <p class="blank-note">
+        <div class="flex flex-col items-center gap-2">
+          <p class="text-[17px] font-bold">まだ1冊も登録されていません</p>
+          <p class="text-center text-[13px] leading-[1.8] text-muted text-pretty">
             本の裏表紙にあるバーコードを読み取ると、
             <br />
             ここに並んでいきます。
@@ -122,11 +147,21 @@ function BlankShelf(props: { onScan: () => void; onManual: () => void }) {
         </div>
       </div>
 
-      <footer class="blank-actions">
-        <button type="button" class="btn primary" onClick={props.onScan}>
+      {/* 罫は引かない。上が空いているので、線で仕切ると下だけ重く見える */}
+      <footer class="flex flex-none flex-col gap-2 px-5 pb-[calc(32px+env(safe-area-inset-bottom))]">
+        <button
+          type="button"
+          class="min-h-[52px] cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onClick={props.onScan}
+        >
           スキャンをはじめる
         </button>
-        <button type="button" class="btn quiet" onClick={props.onManual}>
+        {/* 二番手の入口。枠を持たせず、主のボタンと張り合わせない */}
+        <button
+          type="button"
+          class="min-h-12 cursor-pointer rounded-[10px] border border-transparent text-[15px] font-bold text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onClick={props.onManual}
+        >
           ISBNを入力
         </button>
       </footer>
@@ -158,22 +193,38 @@ function AddSheet(props: { onScan: () => void; onManual: () => void; onClose: ()
 
   return (
     // 背景を押しても閉じる。ボタンの上まで伝わらないよう、中身で止める
-    <div class="sheet-back" onClick={props.onClose}>
+    <div
+      class="fixed inset-0 z-10 flex items-center justify-center bg-ink/44 p-6"
+      onClick={props.onClose}
+    >
+      {/* 影は1枚だけ。棚の上に紙が1枚乗っているくらいの浮かせ方にする */}
       <div
-        class="sheet"
+        class="flex w-full max-w-[320px] flex-col gap-2 rounded-[14px] bg-surface p-5 shadow-[0_12px_32px_rgba(27,35,32,0.18)]"
         role="dialog"
         aria-modal="true"
         aria-label="本を登録する"
         onClick={(event) => event.stopPropagation()}
       >
-        <button type="button" class="btn primary" onClick={props.onScan}>
+        <button
+          type="button"
+          class="min-h-[52px] cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onClick={props.onScan}
+        >
           スキャンして登録
         </button>
-        <button type="button" class="btn outline" onClick={props.onManual}>
+        <button
+          type="button"
+          class="min-h-[52px] cursor-pointer rounded-[10px] border border-border bg-surface text-[15px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onClick={props.onManual}
+        >
           手動で登録
         </button>
         {/* 背景を押せば閉じるが、それだけでは気づけない */}
-        <button type="button" class="linklike sheet-cancel" onClick={props.onClose}>
+        <button
+          type="button"
+          class="mt-1 min-h-11 cursor-pointer self-center py-2 text-[14px] text-muted"
+          onClick={props.onClose}
+        >
           やめる
         </button>
       </div>
@@ -219,13 +270,14 @@ export default function ShelfScreen(props: ShelfScreenProps) {
       when={!blank()}
       fallback={<BlankShelf onScan={props.onScan} onManual={props.onManual} />}
     >
-    <main class="spike">
-      <header class="bar">
-        <span class="bar-spacer" />
-        <span class="bar-title">本棚</span>
+    <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
+      <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
+        {/* 見出しを中央に置くため、右のボタンと同じ幅を左に噛ませる */}
+        <span class="size-11 flex-none" />
+        <span class="text-[15px] font-bold">本棚</span>
         <button
           type="button"
-          class="iconbtn"
+          class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           aria-label="本を登録する"
           aria-haspopup="dialog"
           aria-expanded={adding()}
@@ -237,23 +289,34 @@ export default function ShelfScreen(props: ShelfScreenProps) {
         </button>
       </header>
 
-      <Show when={error()}>{(message) => <p class="error">{message()}</p>}</Show>
+      <Show when={error()}>
+        {(message) => (
+          <p class="border-b border-border bg-warn-weak px-4 py-3.5 text-[13px] leading-[1.8] text-warn">
+            {message()}
+          </p>
+        )}
+      </Show>
 
-      <div class="filters">
+      <div class="flex flex-none flex-col gap-2.5 px-4 py-3">
         <input
           type="search"
-          class="search"
+          // 16px 未満だと iOS が入力欄にフォーカスした瞬間に画面を拡大する
+          class="h-11 rounded-[10px] border border-border bg-surface px-3 text-[16px] text-ink focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-accent"
           placeholder="書名・著者で絞り込む"
           value={query()}
           onInput={(event) => setQuery(event.currentTarget.value)}
         />
-        <div class="chips">
+        {/* チップが5つあると 390px には収まらないので横に流す */}
+        <div class="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <For each={CHIPS}>
             {(chip) => (
               <button
                 type="button"
-                class="chip"
-                classList={{ on: status() === chip.value }}
+                class="h-[30px] flex-none cursor-pointer rounded-full border px-[11px] text-[12px] font-medium"
+                classList={{
+                  'border-border bg-surface text-ink-2': status() !== chip.value,
+                  'border-[#cfe3da] bg-accent-weak text-accent': status() === chip.value,
+                }}
                 aria-pressed={status() === chip.value}
                 onClick={() => setStatus(chip.value)}
               >
@@ -264,10 +327,25 @@ export default function ShelfScreen(props: ShelfScreenProps) {
         </div>
       </div>
 
-      <div class="shelf">
-        <Show when={!loading()} fallback={<p class="empty">読み込んでいます…</p>}>
-          <Show when={shown().length > 0} fallback={<p class="empty">見つかりませんでした</p>}>
-            <ul class="grid">
+      {/* 一覧と同じ理由で min-h-0。ここだけがスクロールする */}
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-[calc(16px+env(safe-area-inset-bottom))]">
+        <Show
+          when={!loading()}
+          fallback={
+            <p class="border-b border-border px-4 py-3 text-[13px] text-muted">
+              読み込んでいます…
+            </p>
+          }
+        >
+          <Show
+            when={shown().length > 0}
+            fallback={
+              <p class="border-b border-border px-4 py-3 text-[13px] text-muted">
+                見つかりませんでした
+              </p>
+            }
+          >
+            <ul class="grid grid-cols-3 gap-3.5">
               <For each={shown()}>
                 {(item) => <BookCard entry={item} onOpen={props.onOpen} />}
               </For>
