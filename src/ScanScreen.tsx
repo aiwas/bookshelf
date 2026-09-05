@@ -187,12 +187,14 @@ export default function ScanScreen(props: ScanScreenProps) {
             </>
           }
         >
+          {/* 補助のボタンは文字が折り返さない幅までに留める。
+              余った幅は、読み取った本を持って進むボタンに渡す */}
           <Show when={torchAvailable()}>
-            <button type="button" class="btn outline" onClick={toggleTorch}>
+            <button type="button" class="btn outline compact" onClick={toggleTorch}>
               ライト {torchOn() ? 'ON' : 'OFF'}
             </button>
           </Show>
-          <button type="button" class="btn outline" onClick={reset}>
+          <button type="button" class="btn outline compact" onClick={reset}>
             リセット
           </button>
           <button

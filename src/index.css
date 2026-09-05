@@ -172,6 +172,13 @@ body {
   border: 1px solid var(--border);
 }
 
+/* 補助のボタン。文字が折り返さない幅までしか取らず、余りは主のボタンに渡す */
+.btn.compact {
+  flex: none;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
 .btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
