@@ -34,7 +34,7 @@ function Star(props: { filled: boolean }) {
       width="26"
       height="26"
       viewBox="0 0 24 24"
-      fill={props.filled ? 'var(--accent)' : 'var(--border)'}
+      fill={props.filled ? 'var(--color-accent)' : 'var(--color-border)'}
       stroke="none"
     >
       <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" />
@@ -46,9 +46,9 @@ function Star(props: { filled: boolean }) {
 function Field(props: { label: string; children: JSX.Element; when: unknown }) {
   return (
     <Show when={props.when}>
-      <div class="field">
-        <span class="field-label">{props.label}</span>
-        <span class="field-value">{props.children}</span>
+      <div class="flex items-baseline justify-between gap-4 border-b border-border py-[11px] first:border-t">
+        <span class="flex-none text-[12px] text-muted">{props.label}</span>
+        <span class="text-right text-[14px] text-ink">{props.children}</span>
       </div>
     </Show>
   )
@@ -104,30 +104,39 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
   }
 
   return (
-    <main class="spike">
-      <header class="bar">
-        <button type="button" class="linklike" onClick={props.onBack}>
+    <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
+      <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
+        <button
+          type="button"
+          class="min-h-11 cursor-pointer py-2 text-[14px] text-accent"
+          onClick={props.onBack}
+        >
           戻る
         </button>
-        <span class="bar-title">本の詳細</span>
-        <span class="bar-spacer" />
+        <span class="text-[15px] font-bold">本の詳細</span>
+        <span class="size-11 flex-none" />
       </header>
 
-      <div class="detail">
-        <section class="hero">
-          <div class="cover hero-cover" style={{ background: coverTint(book().title) }}>
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(24px+env(safe-area-inset-bottom))]">
+        <section class="flex gap-3.5">
+          <div
+            class="flex aspect-[102/146] w-24 flex-none items-start overflow-hidden rounded-[3px] border border-border border-l-[3px] border-l-ink/18"
+            style={{ background: coverTint(book().title) }}
+          >
             <Show
               when={cover()}
               fallback={
                 // 著者は隣に出ているので、ここは書名だけ
-                <span class="cover-text">
-                  <span class="cover-title">{book().title}</span>
+                <span class="flex h-full w-full flex-col justify-between gap-2 overflow-hidden p-2.5 text-pretty">
+                  <span class="line-clamp-5 text-[11px] leading-[1.4] font-bold text-ink">
+                    {book().title}
+                  </span>
                 </span>
               }
             >
               {(url) => (
                 <img
-                  class="cover-img"
+                  class="h-full w-full object-cover"
                   src={url()}
                   // 書名はすぐ隣に大きく出ているので、読み上げでは繰り返さない
                   alt=""
@@ -137,24 +146,31 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
             </Show>
           </div>
 
-          <div class="hero-body">
-            <h1 class="hero-title">{book().title}</h1>
+          <div class="flex min-w-0 flex-col gap-1">
+            <h1 class="text-[17px] leading-[1.4] font-bold text-pretty">{book().title}</h1>
             <Show when={book().authors.length > 0}>
-              <p class="hero-authors">{book().authors.join(' / ')}</p>
+              <p class="text-[13px] text-ink-2">{book().authors.join(' / ')}</p>
             </Show>
-            <Show when={book().isbn13}>{(isbn) => <p class="mono hero-isbn">{isbn()}</p>}</Show>
+            <Show when={book().isbn13}>
+              {(isbn) => (
+                <p class="font-mono text-[11px] tabular-nums text-muted">{isbn()}</p>
+              )}
+            </Show>
           </div>
         </section>
 
-        <section class="block">
-          <h2 class="block-label">読んだ？</h2>
-          <div class="chips">
+        <section class="mt-[22px]">
+          <h2 class="mb-2 text-[12px] font-medium text-muted">読んだ？</h2>
+          <div class="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <For each={SHELF_STATUSES}>
               {(status) => (
                 <button
                   type="button"
-                  class="chip"
-                  classList={{ on: edits().status === status }}
+                  class="h-[30px] flex-none cursor-pointer rounded-full border px-[11px] text-[12px] font-medium"
+                  classList={{
+                    'border-border bg-surface text-ink-2': edits().status !== status,
+                    'border-[#cfe3da] bg-accent-weak text-accent': edits().status === status,
+                  }}
                   aria-pressed={edits().status === status}
                   onClick={() => change({ status })}
                 >
@@ -165,14 +181,14 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
           </div>
         </section>
 
-        <section class="block">
-          <h2 class="block-label">評価</h2>
-          <div class="stars">
+        <section class="mt-[22px]">
+          <h2 class="mb-2 text-[12px] font-medium text-muted">評価</h2>
+          <div class="flex items-center gap-0.5">
             <For each={filledStars(edits().rating)}>
               {(filled, index) => (
                 <button
                   type="button"
-                  class="starbtn"
+                  class="flex cursor-pointer rounded-md px-0.5 py-1 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent"
                   aria-label={`評価を${index() + 1}にする`}
                   aria-pressed={filled}
                   onClick={() => pickRating(index() + 1)}
@@ -181,19 +197,20 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
                 </button>
               )}
             </For>
-            <span class="stars-note">
+            <span class="ml-2 text-[12px] text-muted">
               {edits().rating === null ? '未評価' : `${edits().rating} / ${MAX_RATING}`}
             </span>
           </div>
         </section>
 
-        <section class="block">
-          <label class="block-label" for="memo">
+        <section class="mt-[22px]">
+          <label class="mb-2 text-[12px] font-medium text-muted" for="memo">
             メモ
           </label>
           <textarea
             id="memo"
-            class="memo-input"
+            // 16px 未満だと iOS が入力欄にフォーカスした瞬間に画面を拡大する
+            class="w-full resize-y rounded-[10px] border border-border bg-surface p-3 text-[16px] leading-[1.7] text-ink focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-accent"
             rows="4"
             placeholder="読んだ感想や、次に読むときの手がかり"
             value={edits().memo}
@@ -201,13 +218,13 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
           />
         </section>
 
-        <section class="block">
-          <label class="block-label" for="location">
+        <section class="mt-[22px]">
+          <label class="mb-2 text-[12px] font-medium text-muted" for="location">
             置き場所
           </label>
           <input
             id="location"
-            class="entry-input location-input"
+            class="h-[52px] w-full rounded-[10px] border border-border bg-surface px-3.5 text-[16px] text-ink focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-accent"
             type="text"
             placeholder="リビング上段"
             value={edits().location}
@@ -215,7 +232,7 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
           />
         </section>
 
-        <section class="block fields">
+        <section class="mt-[22px] flex flex-col">
           <Field label="出版社" when={book().publisher}>
             {book().publisher}
           </Field>
@@ -224,7 +241,7 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
           </Field>
           {/* ISBN はここには置かない。書名の下に出ているので二重になる */}
           <Field label="登録日" when={formatAddedAt(props.entry.addedAt)}>
-            <span class="mono">{formatAddedAt(props.entry.addedAt)}</span>
+            <span class="font-mono tabular-nums">{formatAddedAt(props.entry.addedAt)}</span>
           </Field>
         </section>
 
@@ -232,7 +249,12 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
             取扱が確認できた本には必ず出す */}
         <Show when={book().purchaseUrl}>
           {(url) => (
-            <a class="buylink" href={url()} target="_blank" rel="noopener noreferrer">
+            <a
+              class="mt-[22px] flex min-h-[52px] items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface text-[14px] font-bold text-accent no-underline"
+              href={url()}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <span>丸善ジュンク堂で見る</span>
               <svg
                 width="16"
@@ -253,14 +275,17 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
         </Show>
       </div>
 
-      <footer class="actions">
-        <Show when={error()}>{(message) => <p class="error inline">{message()}</p>}</Show>
+      {/* 知らせは保存ボタンの上に1行で出す。ボタンを押し下げない */}
+      <footer class="flex flex-none flex-wrap gap-2 border-t border-border px-4 pt-3 pb-[calc(24px+env(safe-area-inset-bottom))]">
+        <Show when={error()}>
+          {(message) => <p class="mb-2 flex-[1_0_100%] text-[12px] text-warn">{message()}</p>}
+        </Show>
         <Show when={done()}>
-          <p class="saved-note">保存しました</p>
+          <p class="mb-2 flex-[1_0_100%] text-[12px] text-accent">保存しました</p>
         </Show>
         <button
           type="button"
-          class="btn primary"
+          class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
           disabled={!dirty() || saving()}
           onClick={save}
         >
