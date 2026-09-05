@@ -13,6 +13,16 @@
 
 export type AccountState = 'guest' | 'anonymous' | 'permanent'
 
+/** 画面が使う依存。差し替えられるようメソッドに切ってある */
+export interface AccountDeps {
+  state(): Promise<AccountState>
+  /** 本アカウントなら登録済みのメール、そうでなければ null */
+  email(): Promise<string | null>
+  link(raw: string): Promise<AccountResult>
+  signIn(raw: string): Promise<AccountResult>
+  signOut(): Promise<void>
+}
+
 export interface SessionLike {
   user: { email?: string | null; is_anonymous?: boolean }
 }

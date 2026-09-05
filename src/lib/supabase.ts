@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { AccountDeps } from './account.ts'
+import { accountStateOf, linkEmail, sendSignInLink } from './account.ts'
 import type { Database } from './database.types.ts'
 import { readSupabaseEnv } from './env.ts'
 import { currentSession, ensureSession } from './session.ts'
@@ -41,4 +43,48 @@ export async function signIn() {
 /** すでにサインインしているか。ここではアカウントを作らない */
 export async function isSignedIn(): Promise<boolean> {
   return (await currentSession(getSupabase().auth)) !== null
+}
+
+/**
+ * メールのリンクから戻ってくる先。
+ *
+ * Supabase のダッシュボードに登録した URL としか一致しないので、
+ * 開いている場所をそのまま渡す。localhost と本番の両方を登録してある。
+ */
+function hereUrl(): string {
+  return `${location.origin}/`
+}
+
+/** 本番の依存。Supabase を実際に叩く */
+export function supabaseAccountDeps(): AccountDeps {
+  const auth = () => getSupabase().auth
+
+  return {
+    state: async () => accountStateOf(await currentSession(auth())),
+    email: async () => (await currentSession(auth()))?.user.email ?? null,
+
+    link: (raw) =>
+      linkEmail(raw, async (email) => {
+        const { error } = await auth().updateUser({ email }, { emailRedirectTo: hereUrl() })
+        return { error }
+      }),
+
+    signIn: (raw) =>
+      sendSignInLink(raw, async (email) => {
+        const { error } = await auth().signInWithOtp({
+          email,
+          options: {
+            // 打ち間違えたメールに空のアカウントを生やさない。
+            // 未登録はエラーで返り、そうと分かる文言に振り分けられる
+            shouldCreateUser: false,
+            emailRedirectTo: hereUrl(),
+          },
+        })
+        return { error }
+      }),
+
+    signOut: async () => {
+      await auth().signOut()
+    },
+  }
 }
