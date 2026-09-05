@@ -23,8 +23,11 @@ export interface AccountLibraryDeps {
 /** 本番の依存。Supabase を実際に叩く */
 export function supabaseAccountLibraryDeps(): AccountLibraryDeps {
   return {
-    // サインインしていない人には本棚が無い。ここでアカウントを作らせない
-    list: async () => (await isSignedIn()) ? await listLibraries(getSupabase()) : [],
+    list: async () => {
+      // サインインしていない人には本棚が無い。ここでアカウントを作らせない
+      if (!(await isSignedIn())) return []
+      return await listLibraries(getSupabase())
+    },
     create: async (name) => await addLibrary(getSupabase(), localStorage, name),
   }
 }
