@@ -1,4 +1,5 @@
 import { Match, Switch, createSignal } from 'solid-js'
+import AccountScreen from './AccountScreen.tsx'
 import BookDetailScreen from './BookDetailScreen.tsx'
 import ManualEntryScreen from './ManualEntryScreen.tsx'
 import ReviewScreen from './ReviewScreen.tsx'
@@ -26,6 +27,7 @@ type View =
   | { name: 'review'; isbns: readonly string[]; back: View }
   | { name: 'detail'; entry: ShelfEntry }
   | { name: 'manual'; back: View }
+  | { name: 'account'; back: View }
 
 export default function App() {
   const [view, setView] = createSignal<View>({ name: 'shelf' })
@@ -48,17 +50,29 @@ export default function App() {
     return current.name === 'manual' ? current : undefined
   }
 
+  /** アカウント画面。ここも戻り先を持たされる */
+  const account = () => {
+    const current = view()
+    return current.name === 'account' ? current : undefined
+  }
+
   const SHELF: View = { name: 'shelf' }
   const SCAN: View = { name: 'scan' }
 
   return (
     <Switch>
       <Match when={view().name === 'shelf'}>
+        {/* 本棚は Switch から外れるたびに作り直されるので、アカウントを
+            触って戻ってくれば蔵書は読み直される */}
         <ShelfScreen
           onScan={() => setView(SCAN)}
           onManual={() => setView({ name: 'manual', back: SHELF })}
+          onAccount={() => setView({ name: 'account', back: SHELF })}
           onOpen={(entry) => setView({ name: 'detail', entry })}
         />
+      </Match>
+      <Match when={account()}>
+        {(current) => <AccountScreen onBack={() => setView(current().back)} />}
       </Match>
       <Match when={detail()}>
         {(current) => <BookDetailScreen entry={current().entry} onBack={() => setView(SHELF)} />}

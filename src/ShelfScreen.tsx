@@ -10,10 +10,12 @@ import {
   coverTint,
   filterShelf,
 } from './lib/shelfView.ts'
-import { getSupabase, isSignedIn } from './lib/supabase.ts'
+import { getSupabase, isSignedIn, supabaseAccountDeps } from './lib/supabase.ts'
 
 export interface ShelfDeps {
   list(): Promise<ShelfEntry[]>
+  /** 匿名のままか。蔵書が消えうることを知らせるかどうかの判断に使う */
+  anonymous(): Promise<boolean>
 }
 
 /** 本番の依存。Supabase を実際に叩く */
@@ -30,6 +32,8 @@ export function supabaseShelfDeps(): ShelfDeps {
 
       return await listShelf(listDeps(client, libraryId))
     },
+
+    anonymous: async () => (await supabaseAccountDeps().state()) === 'anonymous',
   }
 }
 
@@ -108,7 +112,11 @@ const BARS = [2, 4, 2, 6, 3, 2, 5, 2, 3, 6, 2, 4, 2]
  * 入口を2つ出すのは、カメラの無い端末のため。手入力への道がスキャン画面の
  * 中にしか無いと、カメラを断った先でしか辿り着けない。
  */
-function BlankShelf(props: { onScan: () => void; onManual: () => void }) {
+function BlankShelf(props: {
+  onScan: () => void
+  onManual: () => void
+  onAccount: () => void
+}) {
   return (
     <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
       <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
@@ -164,6 +172,14 @@ function BlankShelf(props: { onScan: () => void; onManual: () => void }) {
         >
           ISBNを入力
         </button>
+        {/* 別の端末で作った本棚を、ここで開けるようにする */}
+        <button
+          type="button"
+          class="min-h-11 cursor-pointer py-2 text-[13px] text-muted"
+          onClick={props.onAccount}
+        >
+          登録済みの方はサインイン
+        </button>
       </footer>
     </main>
   )
@@ -172,6 +188,7 @@ function BlankShelf(props: { onScan: () => void; onManual: () => void }) {
 export interface ShelfScreenProps {
   onScan: () => void
   onManual: () => void
+  onAccount: () => void
   onOpen: (entry: ShelfEntry) => void
   /** 差し替え可能にしてあるのはテストのため */
   deps?: ShelfDeps
@@ -239,6 +256,7 @@ export default function ShelfScreen(props: ShelfScreenProps) {
   const [loading, setLoading] = createSignal(true)
   const [error, setError] = createSignal<string>()
   const [adding, setAdding] = createSignal(false)
+  const [anonymous, setAnonymous] = createSignal(false)
 
   const deps = () => props.deps ?? supabaseShelfDeps()
 
@@ -252,12 +270,22 @@ export default function ShelfScreen(props: ShelfScreenProps) {
   onMount(async () => {
     try {
       setShelf(await deps().list())
+      setAnonymous(await deps().anonymous())
     } catch (cause) {
       setError(String(cause))
     } finally {
       setLoading(false)
     }
   })
+
+  /**
+   * 蔵書があって、まだ匿名のときだけ知らせる。
+   *
+   * この状態の本棚はこのブラウザにしか紐づいておらず、使わないまま置くと
+   * 後始末の対象になって消える。0冊のときは失うものが無いし、空状態の画面が
+   * 既にサインインの入口を持っているので出さない。
+   */
+  const atRisk = () => !loading() && anonymous() && shelf().length > 0
 
   /**
    * 棚そのものが空か。絞り込んだ結果の0件とは区別する。
@@ -268,12 +296,27 @@ export default function ShelfScreen(props: ShelfScreenProps) {
   return (
     <Show
       when={!blank()}
-      fallback={<BlankShelf onScan={props.onScan} onManual={props.onManual} />}
+      fallback={
+        <BlankShelf
+          onScan={props.onScan}
+          onManual={props.onManual}
+          onAccount={props.onAccount}
+        />
+      }
     >
     <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
       <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
-        {/* 見出しを中央に置くため、右のボタンと同じ幅を左に噛ませる */}
-        <span class="size-11 flex-none" />
+        <button
+          type="button"
+          class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          aria-label="アカウント"
+          onClick={props.onAccount}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="3.6" />
+            <path d="M4.8 20a7.2 7.2 0 0114.4 0" />
+          </svg>
+        </button>
         <span class="text-[15px] font-bold">本棚</span>
         <button
           type="button"
@@ -295,6 +338,22 @@ export default function ShelfScreen(props: ShelfScreenProps) {
             {message()}
           </p>
         )}
+      </Show>
+
+      {/* 危ない状態のときだけ出す。設定画面は自分から見に行かないので、
+          蔵書が消えうることは本棚の側から知らせる */}
+      <Show when={atRisk()}>
+        <button
+          type="button"
+          class="flex flex-none cursor-pointer items-center justify-between gap-3 border-b border-border bg-accent-weak px-4 py-3 text-left"
+          onClick={props.onAccount}
+        >
+          <span class="text-[12px] leading-[1.7] text-ink-2 text-pretty">
+            この本棚はこの端末にだけ保存されています。メールを登録すると、
+            別の端末からも開けます
+          </span>
+          <span class="flex-none text-[13px] font-bold text-accent">登録</span>
+        </button>
       </Show>
 
       <div class="flex flex-none flex-col gap-2.5 px-4 py-3">

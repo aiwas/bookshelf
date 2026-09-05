@@ -7,8 +7,6 @@ export type { AccountDeps }
 
 export interface AccountScreenProps {
   onBack: () => void
-  /** サインアウトやサインイン待ちで、本棚を読み直させたいときに呼ぶ */
-  onChanged?: () => void
   /** 差し替え可能にしてあるのはテストのため */
   deps?: AccountDeps
 }
@@ -62,9 +60,9 @@ export default function AccountScreen(props: AccountScreenProps) {
     setError(result.message)
   }
 
+  /** 帰った先で本棚は作り直されるので、蔵書の読み直しはそちらに任せる */
   async function signOut() {
     await deps().signOut()
-    props.onChanged?.()
     props.onBack()
   }
 

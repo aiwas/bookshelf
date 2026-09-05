@@ -71,18 +71,15 @@ describe('AccountScreen', () => {
       expect(screen.queryByLabelText('メールアドレス')).not.toBeInTheDocument()
     })
 
-    it('サインアウトしたら本棚を読み直させて帰す', async () => {
+    it('サインアウトしたら呼び出し元へ帰す', async () => {
+      // 帰った先で本棚は作り直されるので、蔵書の読み直しはそちらに任せる
       const signOut = vi.fn(async () => {})
       const onBack = vi.fn()
-      const onChanged = vi.fn()
-      render(() => (
-        <AccountScreen onBack={onBack} onChanged={onChanged} deps={deps('permanent', { signOut })} />
-      ))
+      render(() => <AccountScreen onBack={onBack} deps={deps('permanent', { signOut })} />)
 
       await userEvent.click(await screen.findByRole('button', { name: 'サインアウト' }))
 
       expect(signOut).toHaveBeenCalled()
-      expect(onChanged).toHaveBeenCalled()
       expect(onBack).toHaveBeenCalled()
     })
   })
