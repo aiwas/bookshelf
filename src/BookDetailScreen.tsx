@@ -42,13 +42,27 @@ function Star(props: { filled: boolean }) {
   )
 }
 
-/** 「出版社 / オライリー・ジャパン」のような一行。値が無ければ行ごと出さない */
-function Field(props: { label: string; children: JSX.Element; when: unknown }) {
+/**
+ * 「出版社 / オライリー・ジャパン」のような一行。値が無ければ行ごと出さない。
+ *
+ * 常に出したい項目には always を付ける。値が無いことも情報なので、
+ * 行ごと消すと「そもそもそういう項目が無い」ように見えてしまう。
+ */
+function Field(props: {
+  label: string
+  children: JSX.Element
+  when: unknown
+  always?: boolean
+}) {
   return (
-    <Show when={props.when}>
+    <Show when={props.always || props.when}>
       <div class="flex items-baseline justify-between gap-4 border-b border-border py-[11px] first:border-t">
         <span class="flex-none text-[12px] text-muted">{props.label}</span>
-        <span class="text-right text-[14px] text-ink">{props.children}</span>
+        <span class="text-right text-[14px] text-ink">
+          <Show when={props.when} fallback={<span class="text-muted">-</span>}>
+            {props.children}
+          </Show>
+        </span>
       </div>
     </Show>
   )
@@ -236,7 +250,7 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
           <Field label="出版社" when={book().publisher}>
             {book().publisher}
           </Field>
-          <Field label="出版年" when={book().publishedYear}>
+          <Field label="出版年" when={book().publishedYear} always>
             {book().publishedYear}
           </Field>
           {/* ISBN はここには置かない。書名の下に出ているので二重になる */}

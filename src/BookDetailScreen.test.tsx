@@ -63,7 +63,15 @@ describe('BookDetailScreen', () => {
       />
     ))
     expect(screen.queryByText('出版社')).not.toBeInTheDocument()
-    expect(screen.queryByText('出版年')).not.toBeInTheDocument()
+  })
+
+  it('出版年だけは分からなくても行を残し、値をハイフンにする', () => {
+    // 値が無いことも情報。行ごと消すと、そういう項目が無いように見える
+    render(() => (
+      <BookDetailScreen entry={entry({}, { publishedYear: null })} onBack={noop} deps={deps()} />
+    ))
+    expect(screen.getByText('出版年')).toBeInTheDocument()
+    expect(screen.getByText('-')).toBeInTheDocument()
   })
 
   it('取扱のある本には購入ページへのリンクを出す', () => {
