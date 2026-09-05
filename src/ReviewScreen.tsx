@@ -102,9 +102,8 @@ export default function ReviewScreen(props: ReviewScreenProps) {
           戻る
         </button>
         <span class="text-[15px] font-bold">一括登録</span>
-        <span class="rounded-full bg-accent-weak px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-accent">
-          {props.isbns.length} 冊
-        </span>
+        {/* 冊数は照会中の行と、下の「N冊を本棚に追加」が持っている */}
+        <span class="size-11 flex-none" />
       </header>
 
       <Show when={resolving()}>
