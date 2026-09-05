@@ -2,7 +2,13 @@ import type { Client } from './supabase.ts'
 import type { Book } from './book.ts'
 import type { UpdateDeps } from './edit.ts'
 import type { Library, LibraryStorage } from './library.ts'
-import { pickActive, readActiveLibraryId, toLibraries } from './library.ts'
+import {
+  normalizeLibraryName,
+  pickActive,
+  readActiveLibraryId,
+  toLibraries,
+  writeActiveLibraryId,
+} from './library.ts'
 import type { SearchDeps } from './search.ts'
 import type { AddDeps, ListDeps, ResolveDeps, ResolvedBook } from './shelf.ts'
 
@@ -54,6 +60,22 @@ export async function createLibrary(client: Client, name: string): Promise<strin
     throw new Error('本棚を作れませんでした')
   }
   return created.id
+}
+
+/**
+ * 本棚を作って、そのまま開いた状態にする。
+ *
+ * 作った直後に別の本棚を見せられても困るので、2つの操作を離さない。
+ * 呼ぶのは本棚の切り替えとアカウント画面の両方
+ */
+export async function addLibrary(
+  client: Client,
+  storage: LibraryStorage,
+  name: string,
+): Promise<string> {
+  const id = await createLibrary(client, normalizeLibraryName(name))
+  writeActiveLibraryId(storage, id)
+  return id
 }
 
 /** 名前を変える。絞り込みは RLS（所有者だけ）が持つ */
