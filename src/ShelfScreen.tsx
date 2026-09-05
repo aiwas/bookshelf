@@ -1,5 +1,5 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
-import { listDeps, myLibraryId } from './lib/api.ts'
+import { activeLibrary, listDeps } from './lib/api.ts'
 import type { ShelfEntry, ShelfStatus } from './lib/shelf.ts'
 import { SHELF_STATUSES, listShelf } from './lib/shelf.ts'
 import type { StatusFilter } from './lib/shelfView.ts'
@@ -27,10 +27,10 @@ export function supabaseShelfDeps(): ShelfDeps {
       if (!(await isSignedIn())) return []
 
       const client = getSupabase()
-      const libraryId = await myLibraryId(client)
-      if (libraryId === null) return []
+      const library = await activeLibrary(client, localStorage)
+      if (library === null) return []
 
-      return await listShelf(listDeps(client, libraryId))
+      return await listShelf(listDeps(client, library.id))
     },
 
     anonymous: async () => (await supabaseAccountDeps().state()) === 'anonymous',

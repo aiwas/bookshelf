@@ -1,5 +1,5 @@
 import { For, Show, createSignal, onMount } from 'solid-js'
-import { addDeps, myLibraryId, resolveDeps } from './lib/api.ts'
+import { activeLibrary, addDeps, resolveDeps } from './lib/api.ts'
 import type { AddResult, ScanResult } from './lib/shelf.ts'
 import { addToShelf, resolveScanned } from './lib/shelf.ts'
 import { getSupabase, signIn } from './lib/supabase.ts'
@@ -26,14 +26,14 @@ export function supabaseReviewDeps(): ReviewDeps {
       const client = getSupabase()
       await signIn()
 
-      // サインインすればトリガが本棚を1つ作る。それでも無いなら異常なので、
-      // 黙って捨てずに知らせる
-      const libraryId = await myLibraryId(client)
-      if (libraryId === null) {
+      // 追加先はいま開いている本棚。サインインすればトリガが1つ作るので、
+      // それでも無いなら異常。黙って捨てずに知らせる
+      const library = await activeLibrary(client, localStorage)
+      if (library === null) {
         throw new Error('本棚が見つかりませんでした。読み込み直してください')
       }
 
-      return await addToShelf(libraryId, bookIds, addDeps(client))
+      return await addToShelf(library.id, bookIds, addDeps(client))
     },
   }
 }

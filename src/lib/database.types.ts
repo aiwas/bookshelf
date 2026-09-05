@@ -229,7 +229,15 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      create_library: {
+        Args: { library_name: string }
+        Returns: {
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+        }
+      }
     }
     Enums: {
       [_ in never]: never
