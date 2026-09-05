@@ -97,7 +97,7 @@ export const STATUS_LABELS: Record<ShelfStatus, string> = {
 }
 
 /**
- * 登録日を YYYY-MM-DD にする。
+ * 登録日を YYYY/MM/DD にする。
  *
  * added_at は UTC で入っているので、そのまま切ると日本の夜に登録した本が
  * 前日になる。読む人のいる土地で日付に直す。タイムゾーンを引数にしてあるのは
@@ -119,7 +119,7 @@ export function formatAddedAt(
 
   const of = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? ''
-  return `${of('year')}-${of('month')}-${of('day')}`
+  return `${of('year')}/${of('month')}/${of('day')}`
 }
 
 export const MAX_RATING = 5

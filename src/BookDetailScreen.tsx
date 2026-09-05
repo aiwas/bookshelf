@@ -240,8 +240,10 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
             {book().publishedYear}
           </Field>
           {/* ISBN はここには置かない。書名の下に出ているので二重になる */}
+          {/* 書体は他の項目と揃える。ここだけ等幅にすると、桁を数える値の
+              ように見えて浮く */}
           <Field label="登録日" when={formatAddedAt(props.entry.addedAt)}>
-            <span class="font-mono tabular-nums">{formatAddedAt(props.entry.addedAt)}</span>
+            {formatAddedAt(props.entry.addedAt)}
           </Field>
         </section>
 

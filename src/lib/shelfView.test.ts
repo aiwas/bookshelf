@@ -160,13 +160,13 @@ describe('STATUS_LABELS', () => {
 
 describe('formatAddedAt', () => {
   it('その土地の日付にして返す', () => {
-    expect(formatAddedAt('2026-08-12T03:00:00Z', 'Asia/Tokyo')).toBe('2026-08-12')
+    expect(formatAddedAt('2026-08-12T03:00:00Z', 'Asia/Tokyo')).toBe('2026/08/12')
   })
 
   it('日付をまたぐ時刻でも土地の側で数える', () => {
     // UTC では 8/11 だが、日本ではもう 8/12 になっている
-    expect(formatAddedAt('2026-08-11T20:00:00Z', 'Asia/Tokyo')).toBe('2026-08-12')
-    expect(formatAddedAt('2026-08-11T20:00:00Z', 'UTC')).toBe('2026-08-11')
+    expect(formatAddedAt('2026-08-11T20:00:00Z', 'Asia/Tokyo')).toBe('2026/08/12')
+    expect(formatAddedAt('2026-08-11T20:00:00Z', 'UTC')).toBe('2026/08/11')
   })
 
   it('日付として読めない値なら空にする', () => {

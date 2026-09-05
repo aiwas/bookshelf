@@ -51,7 +51,7 @@ describe('BookDetailScreen', () => {
     show()
     expect(screen.getByText('オライリー・ジャパン')).toBeInTheDocument()
     expect(screen.getByText('2013')).toBeInTheDocument()
-    expect(screen.getByText('2026-08-12')).toBeInTheDocument()
+    expect(screen.getByText('2026/08/12')).toBeInTheDocument()
   })
 
   it('分からない書誌の項目は出さない', () => {
