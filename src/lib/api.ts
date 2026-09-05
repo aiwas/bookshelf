@@ -52,14 +52,11 @@ export async function createLibrary(client: Client, name: string): Promise<strin
   // DB 側は読める日本語で投げてくるので、そのまま見せる
   if (error !== null) throw new Error(error.message)
 
-  // 集合を返す関数ではないので行は1つだが、配列で包まれてきても解けるように
-  // しておく。作った直後の冊数は数えるまでもなく0なので、呼び出し側は
-  // id だけ受け取って一覧を引き直す
-  const created = Array.isArray(data) ? data[0] : data
-  if (created === null || created === undefined) {
-    throw new Error('本棚を作れませんでした')
-  }
-  return created.id
+  // 集合を返す関数ではないので、返るのは行が1つ（生成された型の
+  // SetofOptions も isSetofReturn: false になっている）。作った直後の冊数は
+  // 数えるまでもなく0なので、呼び出し側は id だけ受け取って一覧を引き直す
+  if (data === null) throw new Error('本棚を作れませんでした')
+  return data.id
 }
 
 /**
