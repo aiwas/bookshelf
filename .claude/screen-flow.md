@@ -19,7 +19,7 @@ p_shelf-empty--スキャンをはじめる-->p_scan-->p_bulk--N冊を本棚に�
 p_shelf-empty--ISBNを入力-->p_manual--この本を本棚に追加-->p_shelf
 p_shelf--本を選択-->p_detail
 p_detail--戻る-->p_shelf
-p_shelf--人型アイコン-->p_account
+p_shelf--歯車アイコン-->p_account
 p_shelf--本棚名（2つ以上のとき）-->p_switch--歯車-->p_library
 p_account--本棚を選択-->p_library
 p_library--戻る-->p_account

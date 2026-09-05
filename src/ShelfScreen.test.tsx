@@ -137,7 +137,7 @@ describe('ShelfScreen', () => {
       // やることは下の2つのボタンに寄せる
       expect(screen.queryByRole('button', { name: 'スキャンする' })).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '本を登録する' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'アカウント' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '設定' })).not.toBeInTheDocument()
     })
 
     it('スキャンをはじめるで読み取りに進む', async () => {

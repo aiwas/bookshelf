@@ -468,15 +468,17 @@ export default function ShelfScreen(props: ShelfScreenProps) {
         {/* 棚に何も無いうちはアカウントも＋も出さない。やることは
             下の2つのボタンに寄せる */}
         <Show when={!blank()} fallback={<span class="size-11 flex-none" />}>
+          {/* 人型では狭い。この先にあるのはアカウントだけでなく、本棚の
+              名前や削除もある。持ち物の設定として通る絵にする */}
           <button
             type="button"
             class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            aria-label="アカウント"
+            aria-label="設定"
             onClick={props.onAccount}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="8" r="3.6" />
-              <path d="M4.8 20a7.2 7.2 0 0114.4 0" />
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M12 2.8v2.4M12 18.8v2.4M4.5 7.4l2.1 1.2M17.4 14.8l2.1 1.2M4.5 16.6l2.1-1.2M17.4 9.2l2.1-1.2" />
             </svg>
           </button>
         </Show>
