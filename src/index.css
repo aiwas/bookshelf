@@ -463,6 +463,43 @@ body {
   object-fit: cover;
 }
 
+/* ---- 登録のしかたを選ぶ ---- */
+
+.sheet-back {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(27, 35, 32, 0.44);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+  padding: 20px;
+  background: var(--surface);
+  border-radius: 14px;
+  /* 影は1枚だけ。棚の上に紙が1枚乗っているくらいの浮かせ方にする */
+  box-shadow: 0 12px 32px rgba(27, 35, 32, 0.18);
+}
+
+/* .btn は横並びで伸びる前提なので、縦に積むここでは止める */
+.sheet .btn {
+  flex: none;
+}
+
+.sheet-cancel {
+  align-self: center;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
 /* ---- まだ1冊も無い本棚 ---- */
 
 .blank {

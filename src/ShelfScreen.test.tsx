@@ -146,12 +146,56 @@ describe('ShelfScreen', () => {
     expect(screen.queryByText(/まだ1冊も登録されていません/)).not.toBeInTheDocument()
   })
 
-  it('スキャンのボタンで読み取りに進む', async () => {
-    const onScan = vi.fn()
-    render(() => <ShelfScreen onScan={onScan} onManual={noop} onOpen={noop} deps={deps()} />)
+  describe('＋を押したとき', () => {
+    async function openSheet() {
+      await screen.findByText('リーダブルコード')
+      await userEvent.click(screen.getByRole('button', { name: '本を登録する' }))
+      return screen.getByRole('dialog', { name: '本を登録する' })
+    }
 
-    await userEvent.click(screen.getByRole('button', { name: 'スキャンする' }))
-    expect(onScan).toHaveBeenCalled()
+    it('登録のしかたを選ばせる', async () => {
+      render(() => <ShelfScreen onScan={noop} onManual={noop} onOpen={noop} deps={deps()} />)
+
+      const sheet = await openSheet()
+      expect(sheet).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'スキャンして登録' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '手動で登録' })).toBeInTheDocument()
+    })
+
+    it('スキャンして登録で読み取りに進む', async () => {
+      const onScan = vi.fn()
+      render(() => <ShelfScreen onScan={onScan} onManual={noop} onOpen={noop} deps={deps()} />)
+
+      await openSheet()
+      await userEvent.click(screen.getByRole('button', { name: 'スキャンして登録' }))
+      expect(onScan).toHaveBeenCalled()
+    })
+
+    it('手動で登録で手入力に進む', async () => {
+      // バーコードの無い本は、スキャンに失敗するのを待たずにここから入る
+      const onManual = vi.fn()
+      render(() => <ShelfScreen onScan={noop} onManual={onManual} onOpen={noop} deps={deps()} />)
+
+      await openSheet()
+      await userEvent.click(screen.getByRole('button', { name: '手動で登録' }))
+      expect(onManual).toHaveBeenCalled()
+    })
+
+    it('やめるで閉じる', async () => {
+      render(() => <ShelfScreen onScan={noop} onManual={noop} onOpen={noop} deps={deps()} />)
+
+      await openSheet()
+      await userEvent.click(screen.getByRole('button', { name: 'やめる' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('Escape でも閉じる', async () => {
+      render(() => <ShelfScreen onScan={noop} onManual={noop} onOpen={noop} deps={deps()} />)
+
+      await openSheet()
+      await userEvent.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
   })
 
   it('書影があるときは書影だけを出す', async () => {

@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createSignal, onMount } from 'solid-js'
+import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
 import { listDeps, myLibraryId } from './lib/api.ts'
 import type { ShelfEntry, ShelfStatus } from './lib/shelf.ts'
 import { SHELF_STATUSES, listShelf } from './lib/shelf.ts'
@@ -142,12 +142,52 @@ export interface ShelfScreenProps {
   deps?: ShelfDeps
 }
 
+/**
+ * 登録のしかたを選ばせる。
+ *
+ * ＋から直接スキャンへ飛ばしていたが、それだと手入力はスキャンに失敗した人の
+ * 逃げ道にしかならない。バーコードの無い本は最初から手で打つほうが速いので、
+ * 2つを同じ高さに並べて先に選ばせる。
+ */
+function AddSheet(props: { onScan: () => void; onManual: () => void; onClose: () => void }) {
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') props.onClose()
+  }
+  document.addEventListener('keydown', onKeyDown)
+  onCleanup(() => document.removeEventListener('keydown', onKeyDown))
+
+  return (
+    // 背景を押しても閉じる。ボタンの上まで伝わらないよう、中身で止める
+    <div class="sheet-back" onClick={props.onClose}>
+      <div
+        class="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label="本を登録する"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button type="button" class="btn primary" onClick={props.onScan}>
+          スキャンして登録
+        </button>
+        <button type="button" class="btn outline" onClick={props.onManual}>
+          手動で登録
+        </button>
+        {/* 背景を押せば閉じるが、それだけでは気づけない */}
+        <button type="button" class="linklike sheet-cancel" onClick={props.onClose}>
+          やめる
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function ShelfScreen(props: ShelfScreenProps) {
   const [shelf, setShelf] = createSignal<ShelfEntry[]>([])
   const [query, setQuery] = createSignal('')
   const [status, setStatus] = createSignal<StatusFilter>('all')
   const [loading, setLoading] = createSignal(true)
   const [error, setError] = createSignal<string>()
+  const [adding, setAdding] = createSignal(false)
 
   const deps = () => props.deps ?? supabaseShelfDeps()
 
@@ -183,7 +223,14 @@ export default function ShelfScreen(props: ShelfScreenProps) {
       <header class="bar">
         <span class="bar-spacer" />
         <span class="bar-title">本棚</span>
-        <button type="button" class="iconbtn" aria-label="スキャンする" onClick={props.onScan}>
+        <button
+          type="button"
+          class="iconbtn"
+          aria-label="本を登録する"
+          aria-haspopup="dialog"
+          aria-expanded={adding()}
+          onClick={() => setAdding(true)}
+        >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
             <path d="M12 5v14M5 12h14" />
           </svg>
@@ -228,6 +275,14 @@ export default function ShelfScreen(props: ShelfScreenProps) {
           </Show>
         </Show>
       </div>
+
+      <Show when={adding()}>
+        <AddSheet
+          onScan={props.onScan}
+          onManual={props.onManual}
+          onClose={() => setAdding(false)}
+        />
+      </Show>
     </main>
     </Show>
   )
