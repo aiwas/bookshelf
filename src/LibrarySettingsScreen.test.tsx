@@ -15,8 +15,20 @@ const library: Library = {
   count: 12,
 }
 
+const SHARE_URL = 'https://books.example/s/0123456789abcdef0123456789abcdef'
+
 function deps(overrides: Partial<LibrarySettingsDeps> = {}): LibrarySettingsDeps {
-  return { rename: async () => {}, remove: async () => {}, ...overrides }
+  return {
+    rename: async () => {},
+    remove: async () => {},
+    // 既定は本アカウントで、まだ公開していない状態
+    share: async () => null,
+    publish: async () => SHARE_URL,
+    unpublish: async () => {},
+    hand: async () => {},
+    state: async () => 'permanent',
+    ...overrides,
+  }
 }
 
 function show(over: { deletable?: boolean; deps?: LibrarySettingsDeps; onDeleted?: () => void } = {}) {
@@ -104,6 +116,101 @@ describe('LibrarySettingsScreen', () => {
     })
   })
 
+  describe('公開リンク', () => {
+    it('公開していなければ、何が起きるかを書いてから作らせる', async () => {
+      show()
+
+      expect(
+        await screen.findByText(/URLを知っている人だけが蔵書を見られます/),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '公開リンクを作る' })).toBeInTheDocument()
+      expect(screen.queryByText(SHARE_URL)).not.toBeInTheDocument()
+    })
+
+    it('作ると URL を出す', async () => {
+      const publish = vi.fn(async () => SHARE_URL)
+      show({ deps: deps({ publish }) })
+
+      await userEvent.click(await screen.findByRole('button', { name: '公開リンクを作る' }))
+
+      expect(publish).toHaveBeenCalledWith('a')
+      expect(await screen.findByText(SHARE_URL)).toBeInTheDocument()
+    })
+
+    it('既に公開していれば、開いた時点で URL を出す', async () => {
+      show({ deps: deps({ share: async () => SHARE_URL }) })
+
+      expect(await screen.findByText(SHARE_URL)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '公開リンクを作る' })).not.toBeInTheDocument()
+    })
+
+    it('リンクを渡せる', async () => {
+      const hand = vi.fn(async () => {})
+      show({ deps: deps({ share: async () => SHARE_URL, hand }) })
+
+      await userEvent.click(await screen.findByRole('button', { name: 'リンクを渡す' }))
+
+      expect(hand).toHaveBeenCalledWith(SHARE_URL)
+      expect(await screen.findByText('リンクを渡しました')).toBeInTheDocument()
+    })
+
+    it('渡せなくても URL は画面に残す', async () => {
+      // 共有シートを閉じただけかもしれない。写す道を消さない
+      const hand = async () => {
+        throw new Error('中止しました')
+      }
+      show({ deps: deps({ share: async () => SHARE_URL, hand }) })
+
+      await userEvent.click(await screen.findByRole('button', { name: 'リンクを渡す' }))
+
+      expect(screen.getByText(SHARE_URL)).toBeInTheDocument()
+      expect(screen.queryByText('リンクを渡しました')).not.toBeInTheDocument()
+    })
+
+    it('やめるときは一度確かめる', async () => {
+      const unpublish = vi.fn(async () => {})
+      show({ deps: deps({ share: async () => SHARE_URL, unpublish }) })
+
+      await userEvent.click(await screen.findByRole('button', { name: '公開をやめる' }))
+
+      expect(screen.getByText(/配ったリンクはどれも開かなくなります/)).toBeInTheDocument()
+      expect(unpublish).not.toHaveBeenCalled()
+    })
+
+    it('確かめたら止めて、作る前の状態に戻す', async () => {
+      const unpublish = vi.fn(async () => {})
+      show({ deps: deps({ share: async () => SHARE_URL, unpublish }) })
+
+      await userEvent.click(await screen.findByRole('button', { name: '公開をやめる' }))
+      await userEvent.click(screen.getByRole('button', { name: '公開をやめる' }))
+
+      expect(unpublish).toHaveBeenCalledWith('a')
+      expect(await screen.findByRole('button', { name: '公開リンクを作る' })).toBeInTheDocument()
+      expect(screen.queryByText(SHARE_URL)).not.toBeInTheDocument()
+    })
+
+    it('匿名なら入口を出さず、理由を書く', async () => {
+      // RLS も同じ条件で弾く。押せるボタンを出してから断らない
+      show({ deps: deps({ state: async () => 'anonymous' }) })
+
+      expect(
+        await screen.findByText(/公開できるのは、メールアドレスを登録したあとです/),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '公開リンクを作る' })).not.toBeInTheDocument()
+    })
+
+    it('作れなかったら理由を出す', async () => {
+      const publish = async () => {
+        throw new Error('公開リンクを作れませんでした: new row violates row-level security policy')
+      }
+      show({ deps: deps({ publish }) })
+
+      await userEvent.click(await screen.findByRole('button', { name: '公開リンクを作る' }))
+
+      expect(await screen.findByText(/公開リンクを作れませんでした/)).toBeInTheDocument()
+    })
+  })
+
   describe('削除', () => {
     it('一度目は冊数を見せて確かめる', async () => {
       const remove = vi.fn(async () => {})
@@ -144,6 +251,22 @@ describe('LibrarySettingsScreen', () => {
 
       expect(screen.queryByRole('button', { name: 'この本棚を削除' })).not.toBeInTheDocument()
       expect(screen.getByText(/本棚が1つだけのときは削除できません/)).toBeInTheDocument()
+    })
+
+    it('公開中なら、リンクも死ぬことを添える', async () => {
+      show({ deps: deps({ share: async () => SHARE_URL }) })
+
+      await userEvent.click(await screen.findByRole('button', { name: 'この本棚を削除' }))
+
+      expect(screen.getByText(/公開リンクも無効になります/)).toBeInTheDocument()
+    })
+
+    it('公開していなければ、リンクの話はしない', async () => {
+      show()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'この本棚を削除' }))
+
+      expect(screen.queryByText(/公開リンクも無効になります/)).not.toBeInTheDocument()
     })
 
     it('断られたら理由を出して、画面に留まる', async () => {

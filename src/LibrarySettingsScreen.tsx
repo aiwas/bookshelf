@@ -1,16 +1,34 @@
-import { Show, createMemo, createSignal } from 'solid-js'
-import { deleteLibrary, renameLibrary } from './lib/api.ts'
+import { Match, Show, Switch, createMemo, createSignal, onMount } from 'solid-js'
+import {
+  createShare,
+  deleteLibrary,
+  deleteShare,
+  readShareToken,
+  renameLibrary,
+} from './lib/api.ts'
+import type { AccountState } from './lib/account.ts'
 import type { Library } from './lib/library.ts'
 import { MAX_LIBRARY_NAME, checkLibraryName, normalizeLibraryName } from './lib/library.ts'
-import { getSupabase } from './lib/supabase.ts'
+import { shareUrl } from './lib/publicShelf.ts'
+import { getSupabase, supabaseAccountDeps } from './lib/supabase.ts'
 
 export interface LibrarySettingsDeps {
   rename(id: string, name: string): Promise<void>
   remove(id: string): Promise<void>
+  /** いまの閲覧リンクの URL。公開していなければ null */
+  share(id: string): Promise<string | null>
+  publish(id: string): Promise<string>
+  unpublish(id: string): Promise<void>
+  /** リンクを渡す。共有シートが使えなければクリップボードへ */
+  hand(url: string): Promise<void>
+  /** 公開できるのは本アカウントだけ。RLS も同じ条件で弾く */
+  state(): Promise<AccountState>
 }
 
 /** 本番の依存。Supabase を実際に叩く */
 export function supabaseLibrarySettingsDeps(): LibrarySettingsDeps {
+  const urlOf = (token: string) => shareUrl(location.origin, token)
+
   return {
     rename: async (id, name) => {
       await renameLibrary(getSupabase(), id, name)
@@ -18,6 +36,27 @@ export function supabaseLibrarySettingsDeps(): LibrarySettingsDeps {
     remove: async (id) => {
       await deleteLibrary(getSupabase(), id)
     },
+
+    share: async (id) => {
+      const token = await readShareToken(getSupabase(), id)
+      return token === null ? null : urlOf(token)
+    },
+    publish: async (id) => urlOf(await createShare(getSupabase(), id)),
+    unpublish: async (id) => {
+      await deleteShare(getSupabase(), id)
+    },
+
+    // スマホが主戦場なので、使えるなら共有シートに流す。無ければ
+    // クリップボード。どちらも無い端末では URL を選んで写してもらう
+    hand: async (url) => {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ url })
+        return
+      }
+      await navigator.clipboard.writeText(url)
+    },
+
+    state: async () => await supabaseAccountDeps().state(),
   }
 }
 
@@ -51,7 +90,68 @@ export default function LibrarySettingsScreen(props: LibrarySettingsScreenProps)
   const [removing, setRemoving] = createSignal(false)
   const [error, setError] = createSignal<string>()
 
+  const [state, setState] = createSignal<AccountState>('guest')
+  const [url, setUrl] = createSignal<string | null>(null)
+  const [busy, setBusy] = createSignal(false)
+  const [stopping, setStopping] = createSignal(false)
+  const [handed, setHanded] = createSignal(false)
+  const [shareError, setShareError] = createSignal<string>()
+
   const deps = () => props.deps ?? supabaseLibrarySettingsDeps()
+
+  onMount(async () => {
+    try {
+      setState(await deps().state())
+      setUrl(await deps().share(props.library.id))
+    } catch (cause) {
+      setShareError(String(cause))
+    }
+  })
+
+  /** 公開中かどうか。1本棚1リンクなので、URL の有無がそのまま状態になる */
+  const published = () => url() !== null
+
+  async function publish() {
+    setBusy(true)
+    setShareError(undefined)
+    try {
+      setUrl(await deps().publish(props.library.id))
+    } catch (cause) {
+      setShareError(String(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function unpublish() {
+    setBusy(true)
+    setShareError(undefined)
+    try {
+      await deps().unpublish(props.library.id)
+      setUrl(null)
+      setStopping(false)
+      setHanded(false)
+    } catch (cause) {
+      setShareError(String(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function hand() {
+    const current = url()
+    if (current === null) return
+
+    setShareError(undefined)
+    try {
+      await deps().hand(current)
+      setHanded(true)
+    } catch {
+      // 共有シートを閉じただけかもしれないし、書き込めなかったのかも
+      // しれない。URL は画面に出したままなので、写す道は残っている
+      setHanded(false)
+    }
+  }
   const check = createMemo(() => checkLibraryName(name()))
   const dirty = () => normalizeLibraryName(name()) !== savedName()
 
@@ -145,6 +245,93 @@ export default function LibrarySettingsScreen(props: LibrarySettingsScreenProps)
           </Show>
         </form>
 
+        {/* 名前のすぐ下に置く。既定のままだと「わたしの本棚」で公開される
+            ので、リンクを作る前に名前が目に入る並びにする */}
+        <section class="mt-10 border-t border-border pt-6">
+          <h2 class="text-[12px] text-muted">公開リンク</h2>
+
+          <Show when={shareError()}>
+            {(message) => <p class="mt-2 text-[12px] text-warn">{message()}</p>}
+          </Show>
+
+          <Switch>
+            {/* 押せるボタンを出してから断らない。本棚の追加と同じ形 */}
+            <Match when={state() !== 'permanent'}>
+              <p class="mt-2 text-[13px] leading-[1.8] text-muted text-pretty">
+                本棚を公開できるのは、メールアドレスを登録したあとです。
+              </p>
+            </Match>
+
+            <Match when={!published()}>
+              <p class="mt-2 text-[13px] leading-[1.8] text-muted text-pretty">
+                リンクを作ると、URLを知っている人だけが蔵書を見られます。メモ・評価・置き場所・読んだかどうかは公開されません。
+              </p>
+              <button
+                type="button"
+                class="mt-4 min-h-[52px] w-full cursor-pointer rounded-[10px] border border-border bg-surface text-[15px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:text-muted"
+                disabled={busy()}
+                onClick={() => void publish()}
+              >
+                {busy() ? '作っています…' : '公開リンクを作る'}
+              </button>
+            </Match>
+
+            <Match when={published()}>
+              {/* URL は必ず文字として出す。共有もコピーも使えない端末では、
+                  ここを選んで写すのが最後の道になる */}
+              <p class="mt-2 font-mono text-[12px] leading-[1.7] break-all text-ink-2 select-all">
+                {url()}
+              </p>
+
+              <button
+                type="button"
+                class="mt-3 min-h-[52px] w-full cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                onClick={() => void hand()}
+              >
+                リンクを渡す
+              </button>
+              <p class="mt-2 min-h-5 text-[12px] text-accent">
+                <Show when={handed()}>リンクを渡しました</Show>
+              </p>
+
+              <Show
+                when={stopping()}
+                fallback={
+                  <button
+                    type="button"
+                    class="min-h-11 w-full cursor-pointer py-2 text-[14px] text-muted"
+                    onClick={() => setStopping(true)}
+                  >
+                    公開をやめる
+                  </button>
+                }
+              >
+                {/* 作るときより重い。配った先が一斉に開かなくなる */}
+                <p class="text-[13px] leading-[1.8] text-ink text-pretty">
+                  公開をやめると、配ったリンクはどれも開かなくなります。もう一度公開すると、URLは新しいものになります。
+                </p>
+                <div class="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-border bg-surface text-[15px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    onClick={() => setStopping(false)}
+                  >
+                    やめる
+                  </button>
+                  <button
+                    type="button"
+                    class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-warn bg-warn text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    disabled={busy()}
+                    onClick={() => void unpublish()}
+                  >
+                    {busy() ? '止めています…' : '公開をやめる'}
+                  </button>
+                </div>
+              </Show>
+            </Match>
+          </Switch>
+        </section>
+
         <section class="mt-10 border-t border-border pt-6">
           <Show
             when={props.deletable}
@@ -171,6 +358,12 @@ export default function LibrarySettingsScreen(props: LibrarySettingsScreenProps)
                 「{savedName()}」に入っている{props.library.count}
                 冊ごと削除します。元には戻せません。
               </p>
+              {/* 公開中の本棚を消すと、配ったリンクも一緒に死ぬ */}
+              <Show when={published()}>
+                <p class="mt-2 text-[13px] leading-[1.8] text-ink text-pretty">
+                  公開リンクも無効になります。
+                </p>
+              </Show>
               <div class="mt-3 flex gap-2">
                 <button
                   type="button"

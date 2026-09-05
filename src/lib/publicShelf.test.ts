@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isExpired, readShareToken, toPublicShelf } from './publicShelf.ts'
+import { isExpired, readShareToken, shareUrl, toPublicShelf } from './publicShelf.ts'
 import type { PublicShelfRow } from './publicShelf.ts'
 
 function row(over: Partial<PublicShelfRow> = {}): PublicShelfRow {
@@ -41,6 +41,29 @@ describe('readShareToken', () => {
   it('前後の空白は落とす', () => {
     // URL からコピーして貼った人が末尾に空白を連れてくることがある
     expect(readShareToken(` ${token} `)).toBe(token)
+  })
+})
+
+describe('shareUrl', () => {
+  const token = '0123456789abcdef0123456789abcdef'
+
+  it('/s/<token> を組み立てる', () => {
+    expect(shareUrl('https://books.example', token)).toBe(
+      `https://books.example/s/${token}`,
+    )
+  })
+
+  it('末尾の / は重ねない', () => {
+    // location.origin は付かないが、手で組んだ値が渡ることもある
+    expect(shareUrl('https://books.example/', token)).toBe(
+      `https://books.example/s/${token}`,
+    )
+  })
+
+  it('公開ページが読む形と一致する', () => {
+    // 発行する側と読む側で形がずれると、配ったあとに気づくことになる
+    const url = new URL(shareUrl('https://books.example', token))
+    expect(readShareToken(url.pathname.split('/').at(-1) ?? null)).toBe(token)
   })
 })
 

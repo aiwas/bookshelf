@@ -61,6 +61,16 @@ export function readShareToken(raw: string | null): string | null {
 }
 
 /**
+ * 配る URL。入口は `/s/<token>` の1つだけ。
+ *
+ * 組み立てをここに置いてあるのは、発行する側（設定画面）と読む側
+ * （公開ページ）で形がずれないようにするため。
+ */
+export function shareUrl(origin: string, token: string): string {
+  return `${origin.replace(/\/+$/, '')}/s/${token}`
+}
+
+/**
  * 期限切れか。期限が無ければ切れない。
  *
  * 読めない値は切れているものとして扱う。判断がつかないものを「まだ有効」に
