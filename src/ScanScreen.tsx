@@ -32,10 +32,13 @@ export interface ScanScreenProps {
  * JSX 内の条件式は Solid が関数に包むので、文言が本番のバンドルに残る。
  */
 function engineBadge() {
-  if (!import.meta.env.DEV) return <span class="bar-spacer" />
+  if (!import.meta.env.DEV) return <span class="size-11 flex-none" />
 
   return (
-    <span class="engine" title="デコードに使われている実装">
+    <span
+      class="rounded-full bg-accent-weak px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-accent"
+      title="デコードに使われている実装"
+    >
       {decodeEngine === 'native' ? 'ネイティブ' : 'wasm'}
     </span>
   )
@@ -172,46 +175,85 @@ export default function ScanScreen(props: ScanScreenProps) {
   onCleanup(stop)
 
   return (
-    <main class="spike">
-      <header class="bar">
-        <button type="button" class="linklike" onClick={props.onBack}>
+    // height を 100dvh で固定する。min-height だと読み取り結果が増えたぶん
+    // ページ全体が伸びて、スクロールでファインダーが画面外へ逃げる
+    <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
+      <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
+        <button
+          type="button"
+          class="min-h-11 cursor-pointer py-2 text-[14px] text-accent"
+          onClick={props.onBack}
+        >
           戻る
         </button>
-        <span class="bar-title">スキャン</span>
+        <span class="text-[15px] font-bold">スキャン</span>
         {engineBadge()}
       </header>
 
-      <div class="viewfinder">
-        <video ref={video} class="video" autoplay muted playsinline />
-        <div class="roi" classList={{ 'roi-flash': flash() }} />
-        <p class="hint">上段のISBNだけを読みます</p>
+      <div class="relative aspect-[3/4] flex-none overflow-hidden bg-lens">
+        <video ref={video} class="block h-full w-full object-cover" autoplay muted playsinline />
+        {/* centerBand の既定値（高さ34%）と同じ帯を映像の上に重ねる。
+            Safari に navigator.vibrate が無いので、読めたら白く光らせて
+            iOS でも合図が残るようにする */}
+        <div
+          class="pointer-events-none absolute inset-x-[6%] inset-y-[33%] rounded-lg border-2 transition-[background-color,border-color] duration-[120ms]"
+          classList={{
+            'border-accent bg-accent/10': !flash(),
+            'border-white bg-white/85': flash(),
+          }}
+        />
+        <p class="absolute inset-x-0 top-3 text-center text-[12px] text-white/72">
+          上段のISBNだけを読みます
+        </p>
       </div>
 
       <Show when={error()}>
-        {(message) => <p class="error">{message()}</p>}
+        {(message) => (
+          <p class="border-b border-border bg-warn-weak px-4 py-3.5 text-[13px] leading-[1.8] text-warn">
+            {message()}
+          </p>
+        )}
       </Show>
 
-      <ul class="hits">
-        <For each={hits()} fallback={<li class="empty">まだ何も読み取っていません</li>}>
+      {/* flex 子要素の既定は min-height: auto で中身のぶん縮まない。
+          0 を入れて初めてこの中だけがスクロールする */}
+      <ul class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <For
+          each={hits()}
+          fallback={
+            <li class="border-b border-border px-4 py-3 text-[13px] text-muted">
+              まだ何も読み取っていません
+            </li>
+          }
+        >
           {(hit) => (
-            <li class="hit">
-              <span class="mono">{hit.isbn}</span>
+            <li class="border-b border-border px-4 py-3 text-[14px]">
+              <span class="font-mono tabular-nums">{hit.isbn}</span>
             </li>
           )}
         </For>
       </ul>
 
-      <footer class="actions">
+      <footer class="flex flex-none gap-2 border-t border-border px-4 pt-3 pb-[calc(24px+env(safe-area-inset-bottom))]">
         <Show
           when={running()}
           fallback={
             <>
               {/* カメラの無い端末やバーコードの読めない本のための逃げ道。
                   スキャンを始める前でも押せる位置に置く */}
-              <button type="button" class="btn outline" onClick={props.onManual}>
+              <button
+                type="button"
+                class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-border bg-surface text-[15px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
+                onClick={props.onManual}
+              >
                 手動で入力
               </button>
-              <button type="button" class="btn primary" onClick={start} disabled={preparing()}>
+              <button
+                type="button"
+                class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
+                onClick={start}
+                disabled={preparing()}
+              >
                 {preparing() ? '読み取りエンジンを準備中…' : 'スキャンをはじめる'}
               </button>
             </>
@@ -220,16 +262,24 @@ export default function ScanScreen(props: ScanScreenProps) {
           {/* 補助のボタンは文字が折り返さない幅までに留める。
               余った幅は、読み取った本を持って進むボタンに渡す */}
           <Show when={torchAvailable()}>
-            <button type="button" class="btn outline compact" onClick={toggleTorch}>
+            <button
+              type="button"
+              class="min-h-[52px] flex-none cursor-pointer rounded-[10px] border border-border bg-surface px-3.5 text-[15px] font-bold whitespace-nowrap text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              onClick={toggleTorch}
+            >
               ライト {torchOn() ? 'ON' : 'OFF'}
             </button>
           </Show>
-          <button type="button" class="btn outline compact" onClick={reset}>
+          <button
+            type="button"
+            class="min-h-[52px] flex-none cursor-pointer rounded-[10px] border border-border bg-surface px-3.5 text-[15px] font-bold whitespace-nowrap text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            onClick={reset}
+          >
             リセット
           </button>
           <button
             type="button"
-            class="btn primary"
+            class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
             disabled={hits().length === 0}
             onClick={() => {
               stop()
