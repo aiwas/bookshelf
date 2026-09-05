@@ -1,4 +1,4 @@
-import { For, Show, createSignal, onCleanup } from 'solid-js'
+import { For, Show, createSignal, onCleanup, onMount } from 'solid-js'
 import { isTorchSupported, openBackCamera, setTorch, stopStream } from './lib/camera.ts'
 import { createBarcodeDecode, decodeEngine, prewarmDecoder } from './lib/decoder.ts'
 import { centerBand } from './lib/roi.ts'
@@ -136,6 +136,18 @@ export default function ScanScreen(props: ScanScreenProps) {
     await setTorch(stream, next)
     setTorchOn(next)
   }
+
+  /**
+   * 開いたらすぐ読み取りに入る。
+   *
+   * この画面に来ている時点で読み取る意思は決まっているので、もう一度
+   * 「スキャンをはじめる」を押させる意味が無い。本棚の空状態から来ると、
+   * 同じ文言のボタンを続けて2回押すことになっていた。
+   *
+   * 失敗したときは下のボタンが「スキャンをはじめる」に戻るので、
+   * 権限を許可し直してからやり直せる。
+   */
+  onMount(() => void start())
 
   onCleanup(stop)
 

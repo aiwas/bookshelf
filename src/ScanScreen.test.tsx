@@ -6,11 +6,22 @@ import ScanScreen from './ScanScreen.tsx'
 const noop = () => {}
 
 describe('ScanScreen', () => {
-  it('スキャン開始前は開始ボタンと空の状態を出す', () => {
+  it('開いた時点で読み取りの支度に入る', () => {
+    // この画面に来ている時点で読み取る意思は決まっている。
+    // もう一度「スキャンをはじめる」を押させない
     render(() => <ScanScreen onReview={noop} onBack={noop} onManual={noop} />)
 
-    expect(screen.getByRole('button', { name: 'スキャンをはじめる' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /準備中/ })).toBeDisabled()
     expect(screen.getByText('まだ何も読み取っていません')).toBeInTheDocument()
+  })
+
+  it('カメラを開けなければ理由を出して、やり直せるようにする', async () => {
+    // jsdom には navigator.mediaDevices が無いので、実機で権限を
+    // 断られたときと同じ経路を通る
+    render(() => <ScanScreen onReview={noop} onBack={noop} onManual={noop} />)
+
+    expect(await screen.findByText(/カメラを開けませんでした/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'スキャンをはじめる' })).toBeEnabled()
   })
 
   it('計測の表示は出さない', () => {
@@ -35,11 +46,11 @@ describe('ScanScreen', () => {
     expect(onBack).toHaveBeenCalled()
   })
 
-  it('スキャンを始める前でも手動入力へ行ける', async () => {
+  it('カメラが使えないときは手動入力へ逃がす', async () => {
     const onManual = vi.fn()
     render(() => <ScanScreen onReview={noop} onBack={noop} onManual={onManual} />)
 
-    await userEvent.click(screen.getByRole('button', { name: '手動で入力' }))
+    await userEvent.click(await screen.findByRole('button', { name: '手動で入力' }))
     expect(onManual).toHaveBeenCalled()
   })
 })
