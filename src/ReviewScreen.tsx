@@ -92,55 +92,79 @@ export default function ReviewScreen(props: ReviewScreenProps) {
   }
 
   return (
-    <main class="spike">
-      <header class="bar">
-        <button type="button" class="linklike" onClick={props.onBack}>
+    <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
+      <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
+        <button
+          type="button"
+          class="min-h-11 cursor-pointer py-2 text-[14px] text-accent"
+          onClick={props.onBack}
+        >
           戻る
         </button>
-        <span class="bar-title">一括登録</span>
-        <span class="engine">{props.isbns.length} 冊</span>
+        <span class="text-[15px] font-bold">一括登録</span>
+        <span class="rounded-full bg-accent-weak px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] text-accent">
+          {props.isbns.length} 冊
+        </span>
       </header>
 
       <Show when={resolving()}>
-        <p class="notice">
-          書誌を照会しています… <span class="mono">{progress()}</span> / {props.isbns.length}
+        <p class="border-b border-border bg-accent-weak px-4 py-3.5 text-[13px] text-ink-2">
+          書誌を照会しています…{' '}
+          <span class="font-mono tabular-nums">{progress()}</span> / {props.isbns.length}
         </p>
       </Show>
 
-      <Show when={error()}>{(message) => <p class="error">{message()}</p>}</Show>
+      <Show when={error()}>
+        {(message) => (
+          <p class="border-b border-border bg-warn-weak px-4 py-3.5 text-[13px] leading-[1.8] text-warn">
+            {message()}
+          </p>
+        )}
+      </Show>
 
       <Show when={outcome()}>
         {(result) => (
-          <div class="outcome">
-            <p>
-              <span class="mono">{result().added}</span> 冊を本棚に追加しました
+          <div class="border-b border-border bg-accent-weak p-4">
+            <p class="text-[15px] font-bold">
+              <span class="font-mono tabular-nums">{result().added}</span> 冊を本棚に追加しました
             </p>
             <Show when={result().alreadyOwned > 0}>
-              <p class="sub">
-                <span class="mono">{result().alreadyOwned}</span> 冊はすでに持っていました
+              <p class="mt-1.5 text-[13px] text-ink-2">
+                <span class="font-mono tabular-nums">{result().alreadyOwned}</span>{' '}
+                冊はすでに持っていました
               </p>
             </Show>
             <Show when={result().failed.length > 0}>
-              <p class="sub warnish">
-                <span class="mono">{result().failed.length}</span> 冊は追加できませんでした
+              <p class="mt-1.5 text-[13px] text-warn">
+                <span class="font-mono tabular-nums">{result().failed.length}</span>{' '}
+                冊は追加できませんでした
               </p>
             </Show>
           </div>
         )}
       </Show>
 
-      <ul class="hits">
+      {/* flex 子要素の既定は min-height: auto で中身のぶん縮まない。
+          0 を入れて初めてこの中だけがスクロールする */}
+      <ul class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <For each={results()}>
           {(result) => (
-            <li class="review-row" classList={{ dropped: excluded().has(result.isbn13) }}>
+            <li
+              class="flex items-start gap-3 border-b border-border px-4 py-3"
+              classList={{ 'opacity-45': excluded().has(result.isbn13) }}
+            >
               <Show
                 when={result.book}
                 fallback={
-                  <div class="review-body">
-                    <div class="review-title missing">書誌が見つかりませんでした</div>
-                    <div class="mono review-isbn">{result.isbn13}</div>
+                  <div class="flex min-w-0 flex-col gap-[3px]">
+                    <div class="text-[14px] leading-[1.5] text-muted">
+                      書誌が見つかりませんでした
+                    </div>
+                    <div class="font-mono text-[11px] tabular-nums text-muted">
+                      {result.isbn13}
+                    </div>
                     <Show when={result.error}>
-                      <div class="review-sub warnish">照会に失敗しました</div>
+                      <div class="text-[12px] text-warn">照会に失敗しました</div>
                     </Show>
                   </div>
                 }
@@ -149,18 +173,20 @@ export default function ReviewScreen(props: ReviewScreenProps) {
                   <>
                     <input
                       type="checkbox"
-                      class="check"
+                      class="mt-0.5 size-[22px] flex-none accent-accent"
                       checked={!excluded().has(result.isbn13)}
                       disabled={outcome() !== undefined}
                       onChange={() => toggle(result.isbn13)}
                       aria-label={book().title}
                     />
-                    <div class="review-body">
-                      <div class="review-title">{book().title}</div>
+                    <div class="flex min-w-0 flex-col gap-[3px]">
+                      <div class="text-[14px] leading-[1.5] font-bold">{book().title}</div>
                       <Show when={book().authors.length > 0}>
-                        <div class="review-sub">{book().authors.join(' / ')}</div>
+                        <div class="text-[12px] text-ink-2">{book().authors.join(' / ')}</div>
                       </Show>
-                      <div class="mono review-isbn">{result.isbn13}</div>
+                      <div class="font-mono text-[11px] tabular-nums text-muted">
+                        {result.isbn13}
+                      </div>
                     </div>
                   </>
                 )}
@@ -170,18 +196,22 @@ export default function ReviewScreen(props: ReviewScreenProps) {
         </For>
       </ul>
 
-      <footer class="actions">
+      <footer class="flex flex-none gap-2 border-t border-border px-4 pt-3 pb-[calc(24px+env(safe-area-inset-bottom))]">
         <Show
           when={outcome() === undefined}
           fallback={
-            <button type="button" class="btn primary" onClick={props.onDone}>
+            <button
+              type="button"
+              class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
+              onClick={props.onDone}
+            >
               スキャンに戻る
             </button>
           }
         >
           <button
             type="button"
-            class="btn primary"
+            class="min-h-[52px] flex-1 cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
             disabled={resolving() || saving() || selected().length === 0}
             onClick={save}
           >
