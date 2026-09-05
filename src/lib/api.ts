@@ -1,20 +1,95 @@
 import type { Client } from './supabase.ts'
 import type { Book } from './book.ts'
 import type { UpdateDeps } from './edit.ts'
+import type { Library, LibraryStorage } from './library.ts'
+import {
+  normalizeLibraryName,
+  pickActive,
+  readActiveLibraryId,
+  toLibraries,
+  writeActiveLibraryId,
+} from './library.ts'
 import type { SearchDeps } from './search.ts'
 import type { AddDeps, ListDeps, ResolveDeps, ResolvedBook } from './shelf.ts'
 
 /**
- * 自分の本棚。まだ無ければ null。いまは1人1つなので最初の1件を使う。
+ * 自分の本棚を全部。
+ *
+ * 冊数は items の埋め込み集計で一緒に取る。本棚ごとに数え直すと、棚の数だけ
+ * 問い合わせが増える。RLS が自分の本棚に絞るので、条件は書かなくてよい。
+ */
+export async function listLibraries(client: Client): Promise<Library[]> {
+  const { data, error } = await client
+    .from('libraries')
+    .select('id, name, created_at, items(count)')
+  if (error !== null) throw new Error(`本棚を読めませんでした: ${error.message}`)
+  return toLibraries(data)
+}
+
+/**
+ * いま開いている本棚。まだ1つも無ければ null。
  *
  * 無いことを異常として扱わないのは、読み取り側にとっては「空の本棚」と
  * 同じだから。端末にセッションが残っているのにサーバ側のアカウントが
  * 消えている場合もここに来る。書き込み側だけが、無いことを問題にする。
  */
-export async function myLibraryId(client: Client): Promise<string | null> {
-  const { data, error } = await client.from('libraries').select('id').limit(1).maybeSingle()
-  if (error !== null) throw new Error(`本棚を読めませんでした: ${error.message}`)
-  return data?.id ?? null
+export async function activeLibrary(
+  client: Client,
+  storage: LibraryStorage,
+): Promise<Library | null> {
+  return pickActive(await listLibraries(client), readActiveLibraryId(storage))
+}
+
+/**
+ * 本棚を増やす。
+ *
+ * insert ではなく create_library() を呼ぶ。libraries には insert ポリシーが
+ * 無く、この関数だけが本棚を作れる。本アカウントに限る判定も、本棚と
+ * 所有者の行をまとめて作るのも向こうが持っている。
+ */
+export async function createLibrary(client: Client, name: string): Promise<string> {
+  const { data, error } = await client.rpc('create_library', { library_name: name })
+  // DB 側は読める日本語で投げてくるので、そのまま見せる
+  if (error !== null) throw new Error(error.message)
+
+  // 集合を返す関数ではないので、返るのは行が1つ（生成された型の
+  // SetofOptions も isSetofReturn: false になっている）。作った直後の冊数は
+  // 数えるまでもなく0なので、呼び出し側は id だけ受け取って一覧を引き直す
+  if (data === null) throw new Error('本棚を作れませんでした')
+  return data.id
+}
+
+/**
+ * 本棚を作って、そのまま開いた状態にする。
+ *
+ * 作った直後に別の本棚を見せられても困るので、2つの操作を離さない。
+ * 呼ぶのは本棚の切り替えとアカウント画面の両方
+ */
+export async function addLibrary(
+  client: Client,
+  storage: LibraryStorage,
+  name: string,
+): Promise<string> {
+  const id = await createLibrary(client, normalizeLibraryName(name))
+  writeActiveLibraryId(storage, id)
+  return id
+}
+
+/** 名前を変える。絞り込みは RLS（所有者だけ）が持つ */
+export async function renameLibrary(client: Client, id: string, name: string): Promise<void> {
+  const { error } = await client.from('libraries').update({ name }).eq('id', id)
+  if (error !== null) throw new Error(`名前を変えられませんでした: ${error.message}`)
+}
+
+/**
+ * 本棚を蔵書ごと消す。
+ *
+ * items も library_shares も cascade で落ちる。最後の1つを消そうとしたときは
+ * DB 側のトリガが読める日本語で断ってくる
+ */
+export async function deleteLibrary(client: Client, id: string): Promise<void> {
+  const { error } = await client.from('libraries').delete().eq('id', id)
+  if (error !== null) throw new Error(error.message)
 }
 
 interface BookRow {

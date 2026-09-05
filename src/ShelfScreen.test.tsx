@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
 import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'solid-js'
 import { describe, expect, it, vi } from 'vitest'
 import ShelfScreen from './ShelfScreen.tsx'
 import type { ShelfDeps } from './ShelfScreen.tsx'
+import type { Library } from './lib/library.ts'
 import type { ShelfEntry } from './lib/shelf.ts'
 
 function entry(
@@ -42,15 +44,45 @@ const SHELF = [
   entry('i3', 'SQLアンチパターン', { status: 'lent' }),
 ]
 
+function library(id: string, name: string, count: number, day = '01'): Library {
+  return { id, name, createdAt: `2026-09-${day}T00:00:00Z`, count }
+}
+
+/** 使い始めの人と同じ状態。本棚は1つだけ */
+const ONE = [library('l1', 'わたしの本棚', 3)]
+const TWO = [library('l1', 'わたしの本棚', 3), library('l2', '技術書', 48, '02')]
+
 function deps(overrides: Partial<ShelfDeps> = {}): ShelfDeps {
-  return { list: async () => SHELF, anonymous: async () => false, ...overrides }
+  return {
+    libraries: async () => ONE,
+    activeId: () => null,
+    activate: () => {},
+    list: async () => SHELF,
+    create: async () => 'l9',
+    state: async () => 'permanent',
+    ...overrides,
+  }
 }
 
 const noop = () => {}
 
+function show(over: Partial<ComponentProps<typeof ShelfScreen>> = {}) {
+  return render(() => (
+    <ShelfScreen
+      onScan={noop}
+      onManual={noop}
+      onAccount={noop}
+      onOpen={noop}
+      onSettings={noop}
+      deps={deps()}
+      {...over}
+    />
+  ))
+}
+
 describe('ShelfScreen', () => {
   it('本棚の本を並べる', async () => {
-    render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />)
+    show()
 
     expect(await screen.findByText('リーダブルコード')).toBeInTheDocument()
     expect(screen.getByText('達人プログラマー')).toBeInTheDocument()
@@ -58,7 +90,7 @@ describe('ShelfScreen', () => {
   })
 
   it('打った語で絞り込む', async () => {
-    render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />)
+    show()
 
     await screen.findByText('リーダブルコード')
     await userEvent.type(screen.getByRole('searchbox'), 'SQL')
@@ -68,7 +100,7 @@ describe('ShelfScreen', () => {
   })
 
   it('ステータスのチップで絞り込む', async () => {
-    render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />)
+    show()
 
     await screen.findByText('リーダブルコード')
     await userEvent.click(screen.getByRole('button', { name: /読了/ }))
@@ -78,7 +110,7 @@ describe('ShelfScreen', () => {
   })
 
   it('チップに件数を出す', async () => {
-    render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />)
+    show()
 
     expect(await screen.findByRole('button', { name: 'すべて 3' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '積読 1' })).toBeInTheDocument()
@@ -89,7 +121,7 @@ describe('ShelfScreen', () => {
     const blank = deps({ list: async () => [] })
 
     it('次にやることだけを置く', async () => {
-      render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={blank} />)
+      show({ deps: blank })
 
       expect(await screen.findByText(/まだ1冊も登録されていません/)).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'スキャンをはじめる' })).toBeInTheDocument()
@@ -97,18 +129,20 @@ describe('ShelfScreen', () => {
     })
 
     it('絞る先が無いので絞り込みは出さない', async () => {
-      render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={blank} />)
+      show({ deps: blank })
 
       await screen.findByText(/まだ1冊も登録されていません/)
       expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /すべて/ })).not.toBeInTheDocument()
       // やることは下の2つのボタンに寄せる
       expect(screen.queryByRole('button', { name: 'スキャンする' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '本を登録する' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '設定' })).not.toBeInTheDocument()
     })
 
     it('スキャンをはじめるで読み取りに進む', async () => {
       const onScan = vi.fn()
-      render(() => <ShelfScreen onScan={onScan} onManual={noop} onAccount={noop} onOpen={noop} deps={blank} />)
+      show({ deps: blank, onScan })
 
       await userEvent.click(await screen.findByRole('button', { name: 'スキャンをはじめる' }))
       expect(onScan).toHaveBeenCalled()
@@ -117,7 +151,7 @@ describe('ShelfScreen', () => {
     it('ISBNを入力で手入力に進む', async () => {
       // カメラの無い端末のための道。スキャン画面を経由させない
       const onManual = vi.fn()
-      render(() => <ShelfScreen onScan={noop} onManual={onManual} onAccount={noop} onOpen={noop} deps={blank} />)
+      show({ deps: blank, onManual })
 
       await userEvent.click(await screen.findByRole('button', { name: 'ISBNを入力' }))
       expect(onManual).toHaveBeenCalled()
@@ -126,12 +160,18 @@ describe('ShelfScreen', () => {
     it('登録済みの人がサインインで入れる', async () => {
       // 別の端末で作った本棚は、この画面から開く
       const onAccount = vi.fn()
-      render(() => (
-        <ShelfScreen onScan={noop} onManual={noop} onAccount={onAccount} onOpen={noop} deps={blank} />
-      ))
+      show({ deps: blank, onAccount })
 
       await userEvent.click(await screen.findByRole('button', { name: '登録済みの方はサインイン' }))
       expect(onAccount).toHaveBeenCalled()
+    })
+
+    it('本棚が2つ以上あれば、空でも切り替えられる', async () => {
+      // 作りたての2つ目は必ず0冊。ここで切り替えを消すと戻れなくなる
+      show({ deps: deps({ libraries: async () => TWO, list: async () => [] }) })
+
+      await screen.findByText(/まだ1冊も登録されていません/)
+      expect(screen.getByRole('button', { name: 'わたしの本棚' })).toBeInTheDocument()
     })
 
     it('読み込みに失敗したときは空だと言わない', async () => {
@@ -140,7 +180,7 @@ describe('ShelfScreen', () => {
       const list = async () => {
         throw new Error('permission denied')
       }
-      render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps({ list })} />)
+      show({ deps: deps({ list }) })
 
       await waitFor(() => expect(screen.getByText(/permission denied/)).toBeInTheDocument())
       expect(screen.queryByText(/まだ1冊も登録されていません/)).not.toBeInTheDocument()
@@ -148,7 +188,7 @@ describe('ShelfScreen', () => {
   })
 
   it('絞り込んだ結果が空なら本棚が空だとは言わない', async () => {
-    render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />)
+    show()
 
     await screen.findByText('リーダブルコード')
     await userEvent.type(screen.getByRole('searchbox'), '園芸')
@@ -158,31 +198,25 @@ describe('ShelfScreen', () => {
   })
 
   describe('匿名のまま蔵書があるとき', () => {
-    const risky = deps({ anonymous: async () => true })
+    const risky = deps({ state: async () => 'anonymous' })
 
     it('この端末にしか無いことを知らせる', async () => {
       // 設定画面は自分から見に行かない。消えうることは本棚の側から伝える
-      render(() => (
-        <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={risky} />
-      ))
+      show({ deps: risky })
 
       expect(await screen.findByText(/この端末にだけ保存されています/)).toBeInTheDocument()
     })
 
     it('その帯からアカウント画面へ行ける', async () => {
       const onAccount = vi.fn()
-      render(() => (
-        <ShelfScreen onScan={noop} onManual={noop} onAccount={onAccount} onOpen={noop} deps={risky} />
-      ))
+      show({ deps: risky, onAccount })
 
       await userEvent.click(await screen.findByText(/この端末にだけ保存されています/))
       expect(onAccount).toHaveBeenCalled()
     })
 
     it('本アカウントなら出さない', async () => {
-      render(() => (
-        <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />
-      ))
+      show()
 
       await screen.findByText('リーダブルコード')
       expect(screen.queryByText(/この端末にだけ保存されています/)).not.toBeInTheDocument()
@@ -190,13 +224,154 @@ describe('ShelfScreen', () => {
 
     it('1冊も無ければ出さない', async () => {
       // 失うものが無いし、空状態の画面が既にサインインの入口を持っている
-      const empty = deps({ list: async () => [], anonymous: async () => true })
-      render(() => (
-        <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={empty} />
-      ))
+      show({ deps: deps({ list: async () => [], state: async () => 'anonymous' }) })
 
       await screen.findByText(/まだ1冊も登録されていません/)
       expect(screen.queryByText(/この端末にだけ保存されています/)).not.toBeInTheDocument()
+    })
+  })
+
+  describe('本棚が1つだけのとき', () => {
+    it('切り替えを出さず、今までどおり「本棚」と書く', async () => {
+      // 使い始めたばかりの人は必ずここに来る。増えるまで手順を増やさない
+      show()
+
+      await screen.findByText('リーダブルコード')
+      expect(screen.getByText('本棚')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'わたしの本棚' })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('本棚が2つ以上あるとき', () => {
+    const two = () => deps({ libraries: async () => TWO })
+
+    async function openSwitcher(over: Partial<ShelfDeps> = {}) {
+      show({ deps: { ...two(), ...over } })
+      await screen.findByText('リーダブルコード')
+      await userEvent.click(screen.getByRole('button', { name: 'わたしの本棚' }))
+      return screen.getByRole('dialog', { name: '本棚を選ぶ' })
+    }
+
+    it('開いている本棚の名前を出す', async () => {
+      show({ deps: two() })
+
+      expect(await screen.findByRole('button', { name: 'わたしの本棚' })).toBeInTheDocument()
+    })
+
+    it('覚えている本棚を開く', async () => {
+      const list = vi.fn(async () => SHELF)
+      show({ deps: { ...two(), activeId: () => 'l2', list } })
+
+      expect(await screen.findByRole('button', { name: '技術書' })).toBeInTheDocument()
+      expect(list).toHaveBeenCalledWith('l2')
+    })
+
+    it('覚えている本棚が消えていれば先頭に落とす', async () => {
+      // 別の端末で消したときにここへ来る
+      const list = vi.fn(async () => SHELF)
+      show({ deps: { ...two(), activeId: () => 'gone', list } })
+
+      expect(await screen.findByRole('button', { name: 'わたしの本棚' })).toBeInTheDocument()
+      expect(list).toHaveBeenCalledWith('l1')
+    })
+
+    it('本棚を冊数つきで並べて、開いているものに印を付ける', async () => {
+      await openSwitcher()
+
+      expect(screen.getByRole('button', { name: 'わたしの本棚 3冊' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      )
+      expect(screen.getByRole('button', { name: '技術書 48冊' })).toHaveAttribute(
+        'aria-current',
+        'false',
+      )
+    })
+
+    it('選び直すと、その本棚を読んで覚える', async () => {
+      const activate = vi.fn()
+      const list = vi.fn(async () => SHELF)
+      await openSwitcher({ activate, list })
+
+      await userEvent.click(screen.getByRole('button', { name: '技術書 48冊' }))
+
+      expect(activate).toHaveBeenCalledWith('l2')
+      expect(list).toHaveBeenLastCalledWith('l2')
+      expect(await screen.findByRole('button', { name: '技術書' })).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('選び直すと絞り込みを持ち越さない', async () => {
+      await openSwitcher()
+      await userEvent.type(screen.getByRole('searchbox'), 'SQL')
+      await userEvent.click(screen.getByRole('button', { name: '技術書 48冊' }))
+
+      expect(await screen.findByRole('searchbox')).toHaveValue('')
+    })
+
+    it('歯車からその本棚の設定へ進む', async () => {
+      const onSettings = vi.fn()
+      show({ deps: two(), onSettings })
+      await screen.findByText('リーダブルコード')
+      await userEvent.click(screen.getByRole('button', { name: 'わたしの本棚' }))
+
+      await userEvent.click(screen.getByRole('button', { name: '技術書の設定' }))
+
+      // 2つあるので消せる
+      expect(onSettings).toHaveBeenCalledWith(TWO[1], true)
+    })
+
+    it('本アカウントなら本棚を増やせる', async () => {
+      const created: Library[] = [...TWO]
+      const create = vi.fn(async (name: string) => {
+        created.push(library('l3', name, 0, '03'))
+        return 'l3'
+      })
+      await openSwitcher({ create, libraries: async () => created })
+
+      await userEvent.click(screen.getByRole('button', { name: '本棚を追加' }))
+      await userEvent.type(screen.getByLabelText('新しい本棚の名前'), '積読タワー')
+      await userEvent.click(screen.getByRole('button', { name: '作る' }))
+
+      expect(create).toHaveBeenCalledWith('積読タワー')
+      // 作った本棚をそのまま開く
+      expect(await screen.findByRole('button', { name: '積読タワー' })).toBeInTheDocument()
+      expect(screen.getByText(/まだ1冊も登録されていません/)).toBeInTheDocument()
+    })
+
+    it('名前が空のうちは作らせない', async () => {
+      await openSwitcher()
+      await userEvent.click(screen.getByRole('button', { name: '本棚を追加' }))
+
+      expect(screen.getByRole('button', { name: '作る' })).toBeDisabled()
+    })
+
+    it('作れなかったら理由を出して、打った名前を残す', async () => {
+      const create = async () => {
+        throw new Error('本棚を増やせるのは、メールアドレスを登録したアカウントだけです')
+      }
+      await openSwitcher({ create })
+
+      await userEvent.click(screen.getByRole('button', { name: '本棚を追加' }))
+      await userEvent.type(screen.getByLabelText('新しい本棚の名前'), '積読タワー')
+      await userEvent.click(screen.getByRole('button', { name: '作る' }))
+
+      expect(await screen.findByText(/メールアドレスを登録したアカウントだけです/)).toBeInTheDocument()
+      expect(screen.getByLabelText('新しい本棚の名前')).toHaveValue('積読タワー')
+    })
+
+    it('匿名なら追加の入口を出さない', async () => {
+      // ここに来られるのは本アカウントだけのはずだが、見せる理由も無い
+      await openSwitcher({ state: async () => 'anonymous' })
+
+      expect(screen.queryByRole('button', { name: '本棚を追加' })).not.toBeInTheDocument()
+    })
+
+    it('Escape で閉じる', async () => {
+      await openSwitcher()
+      await userEvent.keyboard('{Escape}')
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
   })
 
@@ -208,7 +383,7 @@ describe('ShelfScreen', () => {
     }
 
     it('登録のしかたを選ばせる', async () => {
-      render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />)
+      show()
 
       const sheet = await openSheet()
       expect(sheet).toBeInTheDocument()
@@ -218,7 +393,7 @@ describe('ShelfScreen', () => {
 
     it('スキャンして登録で読み取りに進む', async () => {
       const onScan = vi.fn()
-      render(() => <ShelfScreen onScan={onScan} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />)
+      show({ onScan })
 
       await openSheet()
       await userEvent.click(screen.getByRole('button', { name: 'スキャンして登録' }))
@@ -228,7 +403,7 @@ describe('ShelfScreen', () => {
     it('手動で登録で手入力に進む', async () => {
       // バーコードの無い本は、スキャンに失敗するのを待たずにここから入る
       const onManual = vi.fn()
-      render(() => <ShelfScreen onScan={noop} onManual={onManual} onAccount={noop} onOpen={noop} deps={deps()} />)
+      show({ onManual })
 
       await openSheet()
       await userEvent.click(screen.getByRole('button', { name: '手動で登録' }))
@@ -236,7 +411,7 @@ describe('ShelfScreen', () => {
     })
 
     it('やめるで閉じる', async () => {
-      render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />)
+      show()
 
       await openSheet()
       await userEvent.click(screen.getByRole('button', { name: 'やめる' }))
@@ -244,7 +419,7 @@ describe('ShelfScreen', () => {
     })
 
     it('Escape でも閉じる', async () => {
-      render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />)
+      show()
 
       await openSheet()
       await userEvent.keyboard('{Escape}')
@@ -254,9 +429,7 @@ describe('ShelfScreen', () => {
 
   it('書影があるときは書影だけを出す', async () => {
     const withCover = entry('i9', '写真のある本', {}, { coverUrl: COVER })
-    render(() => (
-      <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps({ list: async () => [withCover] })} />
-    ))
+    show({ deps: deps({ list: async () => [withCover] }) })
 
     expect(await screen.findByAltText('写真のある本')).toHaveAttribute('src', COVER)
     // 書名は表紙そのものに書いてあるので、下に文字を重ねない
@@ -266,9 +439,7 @@ describe('ShelfScreen', () => {
 
   it('書影が読み込めなければ書名と著者のタイルに戻す', async () => {
     const withCover = entry('i9', '写真のある本', {}, { coverUrl: COVER })
-    render(() => (
-      <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps({ list: async () => [withCover] })} />
-    ))
+    show({ deps: deps({ list: async () => [withCover] }) })
 
     fireEvent.error(await screen.findByAltText('写真のある本'))
 
@@ -278,7 +449,7 @@ describe('ShelfScreen', () => {
   })
 
   it('書影が無ければ最初から書名と著者のタイルにする', async () => {
-    render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={noop} deps={deps()} />)
+    show()
 
     expect(await screen.findByText('リーダブルコード')).toBeInTheDocument()
     expect(screen.getAllByText('著者')).toHaveLength(3)
@@ -287,7 +458,7 @@ describe('ShelfScreen', () => {
 
   it('本を押すとその本の詳細へ進む', async () => {
     const onOpen = vi.fn()
-    render(() => <ShelfScreen onScan={noop} onManual={noop} onAccount={noop} onOpen={onOpen} deps={deps()} />)
+    show({ onOpen })
 
     await screen.findByText('リーダブルコード')
     await userEvent.click(screen.getByRole('button', { name: /リーダブルコード/ }))

@@ -1,4 +1,5 @@
 import { For, Show, createMemo, createSignal } from 'solid-js'
+import { FiCheck, FiSearch } from 'solid-icons/fi'
 import { searchDeps } from './lib/api.ts'
 import type { Book } from './lib/book.ts'
 import { checkIsbnInput } from './lib/isbnInput.ts'
@@ -124,18 +125,8 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
           }}
         >
           <Show when={check().state === 'ok'}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M4 12l5 5L20 6" />
-            </svg>
+            {/* 小さく出すので、ここだけ線を太らせないと形が見えない */}
+            <FiCheck size={14} stroke-width={2.4} />
             チェックディジット一致
           </Show>
           <Show when={check().state === 'invalid'}>チェックディジットが合いません</Show>
@@ -154,20 +145,7 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
         </label>
         {/* 虫めがねと入力欄と「探す」を1つの枠に収める */}
         <div class="mt-2 flex h-12 items-center gap-2 rounded-[10px] border border-border bg-surface px-3 text-muted focus-within:border-accent">
-          <svg
-            class="flex-none"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
+          <FiSearch class="flex-none" size={18} stroke-width={1.6} />
           <input
             id="title"
             // 枠は外側が出す。二重に囲まないので focus の輪郭は消す。

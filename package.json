@@ -14,6 +14,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.112.4",
     "barcode-detector": "^3.2.2",
+    "solid-icons": "^1.2.0",
     "solid-js": "^1.9.15",
     "zxing-wasm": "^3.1.3"
   },

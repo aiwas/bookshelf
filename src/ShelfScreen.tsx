@@ -1,5 +1,15 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
-import { listDeps, myLibraryId } from './lib/api.ts'
+import { FiChevronDown, FiPlus, FiSettings } from 'solid-icons/fi'
+import NewLibraryForm from './NewLibraryForm.tsx'
+import { addLibrary, listDeps, listLibraries } from './lib/api.ts'
+import type { AccountState } from './lib/account.ts'
+import type { Library } from './lib/library.ts'
+import {
+  canCreateLibrary,
+  pickActive,
+  readActiveLibraryId,
+  writeActiveLibraryId,
+} from './lib/library.ts'
 import type { ShelfEntry, ShelfStatus } from './lib/shelf.ts'
 import { SHELF_STATUSES, listShelf } from './lib/shelf.ts'
 import type { StatusFilter } from './lib/shelfView.ts'
@@ -13,27 +23,36 @@ import {
 import { getSupabase, isSignedIn, supabaseAccountDeps } from './lib/supabase.ts'
 
 export interface ShelfDeps {
-  list(): Promise<ShelfEntry[]>
-  /** 匿名のままか。蔵書が消えうることを知らせるかどうかの判断に使う */
-  anonymous(): Promise<boolean>
+  /** 自分の本棚を全部。まだ1つも無ければ空 */
+  libraries(): Promise<Library[]>
+  /** 最後に開いた本棚の id。覚えていなければ null */
+  activeId(): string | null
+  /** 開く本棚を覚える */
+  activate(id: string): void
+  list(libraryId: string): Promise<ShelfEntry[]>
+  /** 本棚を作って開く。返すのは新しい本棚の id */
+  create(name: string): Promise<string>
+  /** 匿名かどうかと、本棚を増やせるかどうかの判断に使う */
+  state(): Promise<AccountState>
 }
 
 /** 本番の依存。Supabase を実際に叩く */
 export function supabaseShelfDeps(): ShelfDeps {
   return {
-    list: async () => {
+    libraries: async () => {
       // まだ一度も登録していない人には本棚そのものが無い。ここで
       // アカウントを作らせず、空の本棚として見せる
       if (!(await isSignedIn())) return []
-
-      const client = getSupabase()
-      const libraryId = await myLibraryId(client)
-      if (libraryId === null) return []
-
-      return await listShelf(listDeps(client, libraryId))
+      return await listLibraries(getSupabase())
     },
 
-    anonymous: async () => (await supabaseAccountDeps().state()) === 'anonymous',
+    activeId: () => readActiveLibraryId(localStorage),
+    activate: (id) => writeActiveLibraryId(localStorage, id),
+
+    list: async (libraryId) => await listShelf(listDeps(getSupabase(), libraryId)),
+    create: async (name) => await addLibrary(getSupabase(), localStorage, name),
+
+    state: async () => await supabaseAccountDeps().state(),
   }
 }
 
@@ -104,13 +123,16 @@ function BookCard(props: { entry: ShelfEntry; onOpen: (entry: ShelfEntry) => voi
 const BARS = [2, 4, 2, 6, 3, 2, 5, 2, 3, 6, 2, 4, 2]
 
 /**
- * 1冊も無い本棚。
+ * 1冊も無い本棚の中身。
  *
  * 0冊の棚に検索欄と「すべて 0 / 積読 0 …」の絞り込みを出しても、絞る先が
  * 無い。ここでは棚の道具を全部しまって、次にやることだけを置く。
  *
  * 入口を2つ出すのは、カメラの無い端末のため。手入力への道がスキャン画面の
  * 中にしか無いと、カメラを断った先でしか辿り着けない。
+ *
+ * ヘッダーは持たない。作りたての2つ目の本棚は必ず0冊なので、ここで
+ * ヘッダーごと差し替えると、入った先から他の本棚へ戻れなくなる。
  */
 function BlankShelf(props: {
   onScan: () => void
@@ -118,15 +140,7 @@ function BlankShelf(props: {
   onAccount: () => void
 }) {
   return (
-    <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
-      <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
-        {/* まだ棚に何も無いので、ヘッダーの＋は出さない。
-            やることは下の2つのボタンに寄せる */}
-        <span class="size-11 flex-none" />
-        <span class="text-[15px] font-bold">本棚</span>
-        <span class="size-11 flex-none" />
-      </header>
-
+    <>
       {/* 上下の真ん中に置く。棚のように上から詰めると、空いた下半分が
           読み込み待ちに見える */}
       <div class="flex flex-1 flex-col items-center justify-center gap-7 px-8">
@@ -181,7 +195,7 @@ function BlankShelf(props: {
           登録済みの方はサインイン
         </button>
       </footer>
-    </main>
+    </>
   )
 }
 
@@ -190,8 +204,112 @@ export interface ShelfScreenProps {
   onManual: () => void
   onAccount: () => void
   onOpen: (entry: ShelfEntry) => void
+  /** 本棚そのものの設定へ。消せるかどうかは棚の数で決まるので一緒に渡す */
+  onSettings: (library: Library, deletable: boolean) => void
   /** 差し替え可能にしてあるのはテストのため */
   deps?: ShelfDeps
+}
+
+/**
+ * 本棚を選び直す。
+ *
+ * 出るのは本棚が2つ以上あるときだけ。1つしか無い人はヘッダーに ▾ すら
+ * 出ないので、ここへは辿り着かない。本棚を増やせるのは本アカウントだけ
+ * なので、匿名の人の棚は常に1つで、この画面は存在しないのと同じになる。
+ */
+function LibrarySheet(props: {
+  libraries: readonly Library[]
+  currentId: string | null
+  canCreate: boolean
+  onPick: (id: string) => void
+  onSettings: (library: Library) => void
+  onCreate: (name: string) => Promise<void>
+  onClose: () => void
+}) {
+  const [naming, setNaming] = createSignal(false)
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') props.onClose()
+  }
+  document.addEventListener('keydown', onKeyDown)
+  onCleanup(() => document.removeEventListener('keydown', onKeyDown))
+
+  return (
+    <div
+      class="fixed inset-0 z-10 flex items-center justify-center bg-ink/44 p-6"
+      onClick={props.onClose}
+    >
+      <div
+        class="flex w-full max-w-[320px] flex-col rounded-[14px] bg-surface p-5 shadow-[0_12px_32px_rgba(27,35,32,0.18)]"
+        role="dialog"
+        aria-modal="true"
+        aria-label="本棚を選ぶ"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <Show
+          when={naming()}
+          fallback={
+            <>
+              <ul class="flex flex-col">
+                <For each={props.libraries}>
+                  {(library) => (
+                    <li class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        class="flex min-h-[52px] flex-1 cursor-pointer items-center gap-2 rounded-[10px] px-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                        // 名前と冊数を1つの読みに揃える。印は aria-current が伝える
+                        aria-label={`${library.name} ${library.count}冊`}
+                        aria-current={library.id === props.currentId}
+                        onClick={() => props.onPick(library.id)}
+                      >
+                        {/* 印の幅を常に確保する。選んだ棚だけ字が右へずれるのを防ぐ */}
+                        <span class="w-4 flex-none text-[13px] text-accent">
+                          {library.id === props.currentId ? '✓' : ''}
+                        </span>
+                        <span class="min-w-0 flex-1 truncate text-[15px] font-bold text-ink">
+                          {library.name}
+                        </span>
+                        <span class="flex-none text-[12px] text-muted">{library.count}冊</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                        aria-label={`${library.name}の設定`}
+                        onClick={() => props.onSettings(library)}
+                      >
+                        <FiSettings size={18} stroke-width={1.6} />
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+
+              <Show when={props.canCreate}>
+                <button
+                  type="button"
+                  class="mt-2 min-h-[52px] cursor-pointer rounded-[10px] border border-border bg-surface text-[15px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  onClick={() => setNaming(true)}
+                >
+                  本棚を追加
+                </button>
+              </Show>
+            </>
+          }
+        >
+          <NewLibraryForm onCreate={props.onCreate} />
+        </Show>
+
+        {/* 背景を押せば閉じるが、それだけでは気づけない */}
+        <button
+          type="button"
+          class="mt-1 min-h-11 cursor-pointer self-center py-2 text-[14px] text-muted"
+          onClick={() => (naming() ? setNaming(false) : props.onClose())}
+        >
+          やめる
+        </button>
+      </div>
+    </div>
+  )
 }
 
 /**
@@ -256,12 +374,18 @@ export default function ShelfScreen(props: ShelfScreenProps) {
   const [loading, setLoading] = createSignal(true)
   const [error, setError] = createSignal<string>()
   const [adding, setAdding] = createSignal(false)
-  const [anonymous, setAnonymous] = createSignal(false)
+  const [switching, setSwitching] = createSignal(false)
+  const [state, setState] = createSignal<AccountState>('guest')
+  const [libraries, setLibraries] = createSignal<Library[]>([])
+  const [currentId, setCurrentId] = createSignal<string | null>(null)
 
   const deps = () => props.deps ?? supabaseShelfDeps()
 
   const counts = createMemo(() => countByStatus(shelf()))
   const shown = createMemo(() => filterShelf(shelf(), { query: query(), status: status() }))
+
+  const current = () => libraries().find((library) => library.id === currentId()) ?? null
+  const anonymous = () => state() === 'anonymous'
 
   function countOf(value: StatusFilter): number {
     return value === 'all' ? counts().all : counts()[value as ShelfStatus]
@@ -269,14 +393,54 @@ export default function ShelfScreen(props: ShelfScreenProps) {
 
   onMount(async () => {
     try {
-      setShelf(await deps().list())
-      setAnonymous(await deps().anonymous())
+      const found = await deps().libraries()
+      setLibraries(found)
+
+      // 覚えている本棚が消えていれば先頭に落ちる。別の端末で消したときに
+      // ここへ来る
+      const active = pickActive(found, deps().activeId())
+      setCurrentId(active?.id ?? null)
+      if (active !== null) setShelf(await deps().list(active.id))
+
+      setState(await deps().state())
     } catch (cause) {
       setError(String(cause))
     } finally {
       setLoading(false)
     }
   })
+
+  /** 別の本棚を開く。絞り込みは棚ごとの都合なので持ち越さない */
+  async function switchTo(id: string) {
+    setSwitching(false)
+    if (id === currentId()) return
+
+    deps().activate(id)
+    setCurrentId(id)
+    setQuery('')
+    setStatus('all')
+    setShelf([])
+    setError(undefined)
+    setLoading(true)
+    try {
+      setShelf(await deps().list(id))
+    } catch (cause) {
+      setError(String(cause))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  /** 作った本棚をそのまま開く。作りたてなので蔵書は読みに行かない */
+  async function createLibrary(name: string) {
+    const id = await deps().create(name)
+    setLibraries(await deps().libraries())
+    setCurrentId(id)
+    setQuery('')
+    setStatus('all')
+    setShelf([])
+    setSwitching(false)
+  }
 
   /**
    * 蔵書があって、まだ匿名のときだけ知らせる。
@@ -293,43 +457,59 @@ export default function ShelfScreen(props: ShelfScreenProps) {
    */
   const blank = () => !loading() && error() === undefined && shelf().length === 0
 
+  /** 本棚が2つ以上あるときだけ、ヘッダーから選び直せる */
+  const switchable = () => libraries().length > 1
+
   return (
-    <Show
-      when={!blank()}
-      fallback={
-        <BlankShelf
-          onScan={props.onScan}
-          onManual={props.onManual}
-          onAccount={props.onAccount}
-        />
-      }
-    >
     <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
       <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
-        <button
-          type="button"
-          class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          aria-label="アカウント"
-          onClick={props.onAccount}
+        {/* 棚に何も無いうちはアカウントも＋も出さない。やることは
+            下の2つのボタンに寄せる */}
+        <Show when={!blank()} fallback={<span class="size-11 flex-none" />}>
+          {/* 人型では狭い。この先にあるのはアカウントだけでなく、本棚の
+              名前や削除もある。持ち物の設定として通る絵にする */}
+          <button
+            type="button"
+            class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            aria-label="設定"
+            onClick={props.onAccount}
+          >
+            <FiSettings size={20} stroke-width={1.6} />
+          </button>
+        </Show>
+
+        {/* 本棚が1つしか無い人に選択肢を見せない。使い始めたばかりの人は
+            必ずここに来るので、増えるまでは今までと同じ見た目にする */}
+        <Show
+          when={switchable() && current()}
+          fallback={<span class="text-[15px] font-bold">本棚</span>}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="8" r="3.6" />
-            <path d="M4.8 20a7.2 7.2 0 0114.4 0" />
-          </svg>
-        </button>
-        <span class="text-[15px] font-bold">本棚</span>
-        <button
-          type="button"
-          class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          aria-label="本を登録する"
-          aria-haspopup="dialog"
-          aria-expanded={adding()}
-          onClick={() => setAdding(true)}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
+          {(library) => (
+            <button
+              type="button"
+              class="flex min-w-0 cursor-pointer items-center gap-1 rounded-[10px] px-2 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              aria-haspopup="dialog"
+              aria-expanded={switching()}
+              onClick={() => setSwitching(true)}
+            >
+              <span class="truncate text-[15px] font-bold text-ink">{library().name}</span>
+              <FiChevronDown class="flex-none" size={16} stroke-width={1.8} />
+            </button>
+          )}
+        </Show>
+
+        <Show when={!blank()} fallback={<span class="size-11 flex-none" />}>
+          <button
+            type="button"
+            class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            aria-label="本を登録する"
+            aria-haspopup="dialog"
+            aria-expanded={adding()}
+            onClick={() => setAdding(true)}
+          >
+            <FiPlus size={22} stroke-width={1.6} />
+          </button>
+        </Show>
       </header>
 
       <Show when={error()}>
@@ -357,6 +537,16 @@ export default function ShelfScreen(props: ShelfScreenProps) {
         </button>
       </Show>
 
+      <Show
+        when={!blank()}
+        fallback={
+          <BlankShelf
+            onScan={props.onScan}
+            onManual={props.onManual}
+            onAccount={props.onAccount}
+          />
+        }
+      >
       <div class="flex flex-none flex-col gap-2.5 px-4 py-3">
         <input
           type="search"
@@ -413,6 +603,19 @@ export default function ShelfScreen(props: ShelfScreenProps) {
           </Show>
         </Show>
       </div>
+      </Show>
+
+      <Show when={switching()}>
+        <LibrarySheet
+          libraries={libraries()}
+          currentId={currentId()}
+          canCreate={canCreateLibrary(state())}
+          onPick={(id) => void switchTo(id)}
+          onSettings={(library) => props.onSettings(library, switchable())}
+          onCreate={createLibrary}
+          onClose={() => setSwitching(false)}
+        />
+      </Show>
 
       <Show when={adding()}>
         <AddSheet
@@ -422,6 +625,5 @@ export default function ShelfScreen(props: ShelfScreenProps) {
         />
       </Show>
     </main>
-    </Show>
   )
 }

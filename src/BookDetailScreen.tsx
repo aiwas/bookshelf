@@ -1,5 +1,7 @@
 import { For, Show, createSignal } from 'solid-js'
 import type { JSX } from 'solid-js'
+import { BsStarFill } from 'solid-icons/bs'
+import { FiExternalLink } from 'solid-icons/fi'
 import type { ItemEdits } from './lib/edit.ts'
 import { editsOf, hasChanges, saveItem } from './lib/edit.ts'
 import { updateDeps } from './lib/api.ts'
@@ -28,17 +30,18 @@ export function supabaseDetailDeps(): DetailDeps {
   }
 }
 
+/**
+ * 星ひとつ。塗りの色だけで付いているかどうかを見せる。
+ *
+ * 空の星も輪郭ではなく薄い色で塗る。輪郭にすると、付いている星と並んだとき
+ * に形の重さが違って見えて、数を目で追いにくくなる。
+ */
 function Star(props: { filled: boolean }) {
   return (
-    <svg
-      width="26"
-      height="26"
-      viewBox="0 0 24 24"
-      fill={props.filled ? 'var(--color-accent)' : 'var(--color-border)'}
-      stroke="none"
-    >
-      <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" />
-    </svg>
+    <BsStarFill
+      size={26}
+      color={props.filled ? 'var(--color-accent)' : 'var(--color-border)'}
+    />
   )
 }
 
@@ -272,20 +275,7 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
               rel="noopener noreferrer"
             >
               <span>丸善ジュンク堂で見る</span>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M14 4h6v6" />
-                <path d="M20 4l-8 8" />
-                <path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" />
-              </svg>
+              <FiExternalLink size={16} stroke-width={1.6} />
             </a>
           )}
         </Show>
