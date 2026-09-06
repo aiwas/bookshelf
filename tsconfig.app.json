@@ -24,5 +24,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  // middleware.ts は Vercel のルーティング用でブラウザには載らないが、
+  // src/lib を読むので同じ設定で見る
+  "include": ["src", "middleware.ts"]
 }
