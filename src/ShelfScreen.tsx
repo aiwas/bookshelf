@@ -461,10 +461,11 @@ export default function ShelfScreen(props: ShelfScreenProps) {
   const switchable = () => libraries().length > 1
 
   return (
-    <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
+    // relative なのは＋を棚の上に浮かせるため。基準を main に取ると、
+    // 窓が 480px より広くても＋が棚から離れない
+    <main class="relative mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
       <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
-        {/* 棚に何も無いうちはアカウントも＋も出さない。やることは
-            下の2つのボタンに寄せる */}
+        {/* 棚に何も無いうちは設定も出さない。やることは下の2つのボタンに寄せる */}
         <Show when={!blank()} fallback={<span class="size-11 flex-none" />}>
           {/* 人型では狭い。この先にあるのはアカウントだけでなく、本棚の
               名前や削除もある。持ち物の設定として通る絵にする */}
@@ -498,18 +499,9 @@ export default function ShelfScreen(props: ShelfScreenProps) {
           )}
         </Show>
 
-        <Show when={!blank()} fallback={<span class="size-11 flex-none" />}>
-          <button
-            type="button"
-            class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            aria-label="本を登録する"
-            aria-haspopup="dialog"
-            aria-expanded={adding()}
-            onClick={() => setAdding(true)}
-          >
-            <FiPlus size={22} stroke-width={1.6} />
-          </button>
-        </Show>
+        {/* ＋は棚の上に下ろした。左の歯車と釣り合う幅だけ空けて、
+            本棚名を中央に置いたままにする */}
+        <span class="size-11 flex-none" />
       </header>
 
       <Show when={error()}>
@@ -577,8 +569,10 @@ export default function ShelfScreen(props: ShelfScreenProps) {
         </div>
       </div>
 
-      {/* 一覧と同じ理由で min-h-0。ここだけがスクロールする */}
-      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-[calc(16px+env(safe-area-inset-bottom))]">
+      {/* 一覧と同じ理由で min-h-0。ここだけがスクロールする。
+          下の余白が広いのは＋のぶん。最後の行が＋の下に隠れると、
+          そこで終わりなのかまだ続くのかが分からない */}
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-[calc(88px+env(safe-area-inset-bottom))]">
         <Show
           when={!loading()}
           fallback={
@@ -603,6 +597,25 @@ export default function ShelfScreen(props: ShelfScreenProps) {
           </Show>
         </Show>
       </div>
+
+      {/*
+        ＋は棚の上に浮かせる。片手で持つと親指が届くのは画面の下半分で、
+        ヘッダーの右上は一番遠い角だった。棚の行を減らしたくないので
+        場所は取らせず、書影に重ねる。
+
+        空の棚には出さない。あちらは下端が「スキャンをはじめる」で
+        埋まっていて、同じ用事のボタンが2つ並ぶことになる。
+      */}
+      <button
+        type="button"
+        class="absolute right-4 bottom-[calc(20px+env(safe-area-inset-bottom))] flex size-14 cursor-pointer items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_14px_rgba(27,35,32,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-label="本を登録する"
+        aria-haspopup="dialog"
+        aria-expanded={adding()}
+        onClick={() => setAdding(true)}
+      >
+        <FiPlus size={24} stroke-width={1.6} />
+      </button>
       </Show>
 
       <Show when={switching()}>
