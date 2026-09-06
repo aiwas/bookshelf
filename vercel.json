@@ -5,7 +5,6 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "comment": "共有リンク。トークンはページが location.pathname から読む",
       "source": "/s/:token",
       "destination": "/public.html"
     }
