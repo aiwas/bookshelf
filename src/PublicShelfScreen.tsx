@@ -74,26 +74,31 @@ function PublicBookRow(props: { book: PublicBook }) {
 
   return (
     <li class="flex gap-3.5 border-b border-border bg-surface p-4">
+      {/* 枠の高さは決めず、書影そのものの形に合わせる。判型は本ごとに違う
+          ので、決め打ちの比率に流し込むと表紙の端が切れて書名が読めなくなる。
+          self-start が無いと、枠が行の高さまで引き伸ばされて下に色板が残る */}
       <div
-        class="flex aspect-[102/146] w-14 flex-none items-start overflow-hidden rounded-[3px] border border-border border-l-[3px] border-l-ink/18"
+        class="w-14 flex-none self-start overflow-hidden rounded-[3px] border border-border border-l-[3px] border-l-ink/18"
         style={{ background: coverTint(props.book.title) }}
       >
         <Show
           when={cover()}
           fallback={
-            // 書名はすぐ右にあるので、読み上げでは繰り返さない。それでも
-            // 空の板にしないのは、棚に本が並んでいるように見せるため
-            <span
-              aria-hidden="true"
-              class="line-clamp-6 overflow-hidden p-[5px] text-[9px] leading-[1.4] font-medium text-ink-2 text-pretty"
-            >
-              {props.book.title}
-            </span>
+            // 書影が無いときだけ、本の判型に近い比率で色板を出す。空の板に
+            // しないのは、棚に本が並んでいるように見せるため。書名はすぐ右に
+            // あるので、読み上げでは繰り返さない
+            // line-clamp は display を -webkit-box にするので、比率は外側の
+            // 箱に持たせる。同じ要素に重ねると display の取り合いになる
+            <div aria-hidden="true" class="aspect-[102/146] p-[5px]">
+              <span class="line-clamp-6 text-[9px] leading-[1.4] font-medium text-ink-2 text-pretty">
+                {props.book.title}
+              </span>
+            </div>
           }
         >
           {(url) => (
             <img
-              class="h-full w-full object-cover"
+              class="block w-full"
               src={url()}
               // 書名はすぐ隣にあるので、読み上げでは繰り返さない
               alt=""
