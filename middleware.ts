@@ -15,7 +15,15 @@
  * 出してあり、Supabase の URL に直接届く。蔵書を守っているのは RLS。
  */
 import { next } from '@vercel/functions'
-import { matchesBasicAuth } from './src/lib/basicAuth.ts'
+// ここだけ .js を指す。このリポジトリの相対 import には .ts が付いている
+// （Edge Function を Deno で動かすため）が、この1本は事情が違う。
+// Vercel はこのファイルを自前の設定で型検査するので .ts 付きだと TS5097 で
+// 落ち、Node ランタイムはバンドルせずファイルごとに変換して ESM として
+// 読むので、拡張子を省くと実行時に解決できない。変換後の名前を指す
+import { matchesBasicAuth } from './src/lib/basicAuth.js'
+
+// edge ランタイムは非推奨になっている。Node.js のほうを明示する
+export const config = { runtime: 'nodejs' }
 
 /**
  * 環境変数の読み口。
