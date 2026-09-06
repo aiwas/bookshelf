@@ -12,6 +12,15 @@ import { MAX_LIBRARY_NAME, checkLibraryName, normalizeLibraryName } from './lib/
 import { shareUrl } from './lib/publicShelf.ts'
 import { getSupabase, supabaseAccountDeps } from './lib/supabase.ts'
 
+/**
+ * リンクをどう渡したか。
+ *
+ * 共有シートに流したのか、黙ってクリップボードへ写したのかで、画面が
+ * 言うべきことが変わる。共有シートは端末側が結果を見せるので、こちらから
+ * 重ねて知らせない。コピーは何も起きないように見えるので必ず知らせる。
+ */
+export type HandOff = 'shared' | 'copied'
+
 export interface LibrarySettingsDeps {
   rename(id: string, name: string): Promise<void>
   remove(id: string): Promise<void>
@@ -20,7 +29,7 @@ export interface LibrarySettingsDeps {
   publish(id: string): Promise<string>
   unpublish(id: string): Promise<void>
   /** リンクを渡す。共有シートが使えなければクリップボードへ */
-  hand(url: string): Promise<void>
+  hand(url: string): Promise<HandOff>
   /** 公開できるのは本アカウントだけ。RLS も同じ条件で弾く */
   state(): Promise<AccountState>
 }
@@ -47,13 +56,17 @@ export function supabaseLibrarySettingsDeps(): LibrarySettingsDeps {
     },
 
     // スマホが主戦場なので、使えるなら共有シートに流す。無ければ
-    // クリップボード。どちらも無い端末では URL を選んで写してもらう
+    // クリップボード。どちらも無い端末では URL を選んで写してもらう。
+    //
+    // 判断は navigator.share の有無だけで、端末の種類は見ない。共有シートは
+    // スマホに限らず macOS の Safari や Windows の Chrome にもある
     hand: async (url) => {
       if (typeof navigator.share === 'function') {
         await navigator.share({ url })
-        return
+        return 'shared'
       }
       await navigator.clipboard.writeText(url)
+      return 'copied'
     },
 
     state: async () => await supabaseAccountDeps().state(),
@@ -94,7 +107,8 @@ export default function LibrarySettingsScreen(props: LibrarySettingsScreenProps)
   const [url, setUrl] = createSignal<string | null>(null)
   const [busy, setBusy] = createSignal(false)
   const [stopping, setStopping] = createSignal(false)
-  const [handed, setHanded] = createSignal(false)
+  /** クリップボードへ写したか。共有シートに流したときは立てない */
+  const [copied, setCopied] = createSignal(false)
   const [shareError, setShareError] = createSignal<string>()
 
   const deps = () => props.deps ?? supabaseLibrarySettingsDeps()
@@ -130,7 +144,7 @@ export default function LibrarySettingsScreen(props: LibrarySettingsScreenProps)
       await deps().unpublish(props.library.id)
       setUrl(null)
       setStopping(false)
-      setHanded(false)
+      setCopied(false)
     } catch (cause) {
       setShareError(String(cause))
     } finally {
@@ -144,12 +158,13 @@ export default function LibrarySettingsScreen(props: LibrarySettingsScreenProps)
 
     setShareError(undefined)
     try {
-      await deps().hand(current)
-      setHanded(true)
+      // 共有シートが開いたなら、何が起きたかは端末側が見せている。
+      // 黙ってクリップボードに入ったときだけ、写したことを知らせる
+      setCopied((await deps().hand(current)) === 'copied')
     } catch {
       // 共有シートを閉じただけかもしれないし、書き込めなかったのかも
       // しれない。URL は画面に出したままなので、写す道は残っている
-      setHanded(false)
+      setCopied(false)
     }
   }
   const check = createMemo(() => checkLibraryName(name()))
@@ -288,10 +303,12 @@ export default function LibrarySettingsScreen(props: LibrarySettingsScreenProps)
                 class="mt-3 min-h-[52px] w-full cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 onClick={() => void hand()}
               >
-                リンクを渡す
+                リンクを共有する
               </button>
+              {/* 高さは常に確保する。押した瞬間に下のボタンがずり下がると、
+                  やめるボタンを押しにいった指が空振りする */}
               <p class="mt-2 min-h-5 text-[12px] text-accent">
-                <Show when={handed()}>リンクを渡しました</Show>
+                <Show when={copied()}>リンクをコピーしました</Show>
               </p>
 
               <Show
