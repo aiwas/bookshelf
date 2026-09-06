@@ -376,26 +376,36 @@ describe('ShelfScreen', () => {
   })
 
   describe('＋を押したとき', () => {
-    async function openSheet() {
+    const fab = () => screen.getByRole('button', { name: '本を登録する' })
+    const scan = () => screen.queryByRole('button', { name: 'スキャンして登録' })
+
+    async function open() {
       await screen.findByText('リーダブルコード')
-      await userEvent.click(screen.getByRole('button', { name: '本を登録する' }))
-      return screen.getByRole('dialog', { name: '本を登録する' })
+      await userEvent.click(fab())
     }
 
-    it('登録のしかたを選ばせる', async () => {
+    it('押すまでは選択肢を出さない', async () => {
       show()
 
-      const sheet = await openSheet()
-      expect(sheet).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'スキャンして登録' })).toBeInTheDocument()
+      await screen.findByText('リーダブルコード')
+      expect(scan()).not.toBeInTheDocument()
+      expect(fab()).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    it('登録のしかたを＋の上に並べる', async () => {
+      show()
+
+      await open()
+      expect(scan()).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '手動で登録' })).toBeInTheDocument()
+      expect(fab()).toHaveAttribute('aria-expanded', 'true')
     })
 
     it('スキャンして登録で読み取りに進む', async () => {
       const onScan = vi.fn()
       show({ onScan })
 
-      await openSheet()
+      await open()
       await userEvent.click(screen.getByRole('button', { name: 'スキャンして登録' }))
       expect(onScan).toHaveBeenCalled()
     })
@@ -405,25 +415,26 @@ describe('ShelfScreen', () => {
       const onManual = vi.fn()
       show({ onManual })
 
-      await openSheet()
+      await open()
       await userEvent.click(screen.getByRole('button', { name: '手動で登録' }))
       expect(onManual).toHaveBeenCalled()
     })
 
-    it('やめるで閉じる', async () => {
+    it('もう一度押すと閉じる', async () => {
+      // 開いている間だけ＋は×になる。同じボタンで戻せる
       show()
 
-      await openSheet()
-      await userEvent.click(screen.getByRole('button', { name: 'やめる' }))
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await open()
+      await userEvent.click(fab())
+      expect(scan()).not.toBeInTheDocument()
     })
 
     it('Escape でも閉じる', async () => {
       show()
 
-      await openSheet()
+      await open()
       await userEvent.keyboard('{Escape}')
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(scan()).not.toBeInTheDocument()
     })
   })
 
