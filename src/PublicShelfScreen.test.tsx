@@ -97,6 +97,15 @@ describe('PublicShelfScreen', () => {
       ).toBeInTheDocument()
     })
 
+    it('タブに本棚の名前を出す', async () => {
+      // public.html の固定値。読み込むまではこれが出ている
+      document.title = '本棚'
+      show({ ok: true, shelf: shelf() })
+
+      await screen.findByRole('heading', { name: 'わが家の本棚' })
+      expect(document.title).toBe('わが家の本棚')
+    })
+
     it('1冊も無ければ、そう言う', async () => {
       show({ ok: true, shelf: shelf({ books: [], count: 0, updatedAt: null }) })
 
@@ -131,6 +140,15 @@ describe('PublicShelfScreen', () => {
 
       expect(await screen.findByText('本棚が見つかりません')).toBeInTheDocument()
       expect(load).not.toHaveBeenCalled()
+    })
+
+    it('タブの名前も置き換えない', async () => {
+      // 見せられなかった本棚の名前を、画面の裏で名乗らない
+      document.title = '本棚'
+      show({ ok: false, reason: 'expired' })
+
+      await screen.findByText('このリンクは終了しています')
+      expect(document.title).toBe('本棚')
     })
 
     it('本棚の名前も冊数も出さない', async () => {

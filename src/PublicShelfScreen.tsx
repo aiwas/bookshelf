@@ -175,7 +175,15 @@ export default function PublicShelfScreen(props: PublicShelfScreenProps) {
       setResult({ ok: false, reason: 'notFound' })
       return
     }
-    setResult(await deps().load(token))
+
+    const loaded = await deps().load(token)
+    setResult(loaded)
+
+    // タブと履歴とブックマークに残るのは本棚の名前。開くまで名前が
+    // 分からないので、public.html の固定値をここで置き換える。
+    // 開けなかったときは触らない。見せられなかった本棚の名前を、
+    // 見せられない画面の裏で名乗る理由が無い
+    if (loaded.ok) document.title = loaded.shelf.name
   })
 
   const shelf = () => {
