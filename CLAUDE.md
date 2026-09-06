@@ -38,13 +38,41 @@ main へ上げるのはリリースのときだけ。デプロイも勝手に実
 例外は公開ページで、あれだけは URL でしか渡せないので別のエントリに切ってある
 （下の「公開ページ」を参照）。
 
-```
-本棚（空状態） ──スキャンをはじめる──→ スキャン ──→ 一括登録 ──→ 本棚
-      └────────ISBNを入力────────→ 手動で入力 ──→ 一括登録
-本棚（1冊以上） ──＋──→ ポップアップ ──→ スキャン / 手動で入力
-本棚 ──本を選択──→ 書籍詳細
-本棚 ──歯車アイコン──→ 設定（`AccountScreen`）──本棚を選択──→ 本棚の設定
-本棚 ──本棚名（2つ以上のとき）──→ 切り替えシート ──歯車──→ 本棚の設定
+```mermaid
+flowchart TD
+
+blank[本棚・空状態]
+shelf[本棚]
+add[登録のポップアップ]
+scan[スキャン]
+manual[手動で入力]
+review[一括登録]
+detail[書籍詳細]
+settings[設定 / AccountScreen]
+switcher[切り替えシート]
+library[本棚の設定]
+public[公開ページ]
+
+blank--スキャンをはじめる-->scan
+blank--ISBNを入力-->manual
+blank--登録済みの方はサインイン-->settings
+
+shelf--＋-->add
+add--スキャンして登録-->scan
+add--手動で登録-->manual
+
+scan--読み取った分をまとめて-->review
+manual--この本を本棚に追加-->review
+review--N冊を本棚に追加-->shelf
+
+shelf--本を選択-->detail
+shelf--歯車アイコン-->settings
+shelf--本棚名・2つ以上のとき-->switcher
+switcher--歯車-->library
+settings--本棚を選択-->library
+
+%% 公開ページだけは View のユニオンの外。別のエントリで、URL から開く
+library--公開リンクを作る-->public
 ```
 
 手動入力・一括登録・アカウント・本棚の設定は入口が複数あるので、戻り先を自分
