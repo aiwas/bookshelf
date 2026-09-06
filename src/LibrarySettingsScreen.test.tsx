@@ -25,7 +25,7 @@ function deps(overrides: Partial<LibrarySettingsDeps> = {}): LibrarySettingsDeps
     share: async () => null,
     publish: async () => SHARE_URL,
     unpublish: async () => {},
-    hand: async () => {},
+    hand: async () => 'shared',
     state: async () => 'permanent',
     ...overrides,
   }
@@ -144,14 +144,28 @@ describe('LibrarySettingsScreen', () => {
       expect(screen.queryByRole('button', { name: '公開リンクを作る' })).not.toBeInTheDocument()
     })
 
-    it('リンクを渡せる', async () => {
-      const hand = vi.fn(async () => {})
+    it('コピーしたときは、写したことを知らせる', async () => {
+      // 共有シートの無い端末。押しても何も起きないように見えるので、
+      // ここだけは画面から言う
+      const hand = vi.fn(async () => 'copied' as const)
       show({ deps: deps({ share: async () => SHARE_URL, hand }) })
 
-      await userEvent.click(await screen.findByRole('button', { name: 'リンクを渡す' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'リンクを共有する' }))
 
       expect(hand).toHaveBeenCalledWith(SHARE_URL)
-      expect(await screen.findByText('リンクを渡しました')).toBeInTheDocument()
+      expect(await screen.findByText('リンクをコピーしました')).toBeInTheDocument()
+    })
+
+    it('共有シートに流したときは何も言わない', async () => {
+      // 何が起きたかは端末の共有シートが見せている。重ねて知らせると、
+      // 送っていないのに送れたように読める
+      const hand = vi.fn(async () => 'shared' as const)
+      show({ deps: deps({ share: async () => SHARE_URL, hand }) })
+
+      await userEvent.click(await screen.findByRole('button', { name: 'リンクを共有する' }))
+
+      expect(hand).toHaveBeenCalledWith(SHARE_URL)
+      expect(screen.queryByText('リンクをコピーしました')).not.toBeInTheDocument()
     })
 
     it('渡せなくても URL は画面に残す', async () => {
@@ -161,10 +175,10 @@ describe('LibrarySettingsScreen', () => {
       }
       show({ deps: deps({ share: async () => SHARE_URL, hand }) })
 
-      await userEvent.click(await screen.findByRole('button', { name: 'リンクを渡す' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'リンクを共有する' }))
 
       expect(screen.getByText(SHARE_URL)).toBeInTheDocument()
-      expect(screen.queryByText('リンクを渡しました')).not.toBeInTheDocument()
+      expect(screen.queryByText('リンクをコピーしました')).not.toBeInTheDocument()
     })
 
     it('やめるときは一度確かめる', async () => {

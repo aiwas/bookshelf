@@ -1,5 +1,14 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
-import { FiChevronDown, FiPlus, FiSettings } from 'solid-icons/fi'
+import type { JSX } from 'solid-js'
+import {
+  FiCamera,
+  FiChevronDown,
+  FiEdit3,
+  FiMoreHorizontal,
+  FiPlus,
+  FiSettings,
+  FiX,
+} from 'solid-icons/fi'
 import NewLibraryForm from './NewLibraryForm.tsx'
 import { addLibrary, listDeps, listLibraries } from './lib/api.ts'
 import type { AccountState } from './lib/account.ts'
@@ -313,57 +322,103 @@ function LibrarySheet(props: {
 }
 
 /**
+ * 登録のしかた1つぶん。
+ *
+ * 文字と丸で1つのボタンにする。丸だけを押せる形にすると、指の的が44pxの
+ * 円だけになり、隣に置いた文字が読めるのに押せない飾りになる。
+ * 読み上げの名前は文字が持つので、丸の中の絵は aria-hidden で伏せる。
+ */
+function AddAction(props: { label: string; icon: JSX.Element; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      class="flex cursor-pointer items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent"
+      onClick={props.onClick}
+    >
+      {/* 敷いた幕の濃さは背後の書影で変わる。文字を直に置くと読めない
+          ことがあるので、白い札に載せて背後から切り離す */}
+      <span class="rounded-[8px] bg-surface px-2.5 py-1.5 text-[13px] font-bold text-ink shadow-[0_2px_8px_rgba(27,35,32,0.16)]">
+        {props.label}
+      </span>
+      <span
+        class="flex size-11 flex-none items-center justify-center rounded-full bg-surface text-accent shadow-[0_2px_10px_rgba(27,35,32,0.18)]"
+        aria-hidden="true"
+      >
+        {props.icon}
+      </span>
+    </button>
+  )
+}
+
+/**
  * 登録のしかたを選ばせる。
  *
  * ＋から直接スキャンへ飛ばしていたが、それだと手入力はスキャンに失敗した人の
  * 逃げ道にしかならない。バーコードの無い本は最初から手で打つほうが速いので、
- * 2つを同じ高さに並べて先に選ばせる。
+ * 2つを並べて先に選ばせる。
+ *
+ * 画面いっぱいのモーダルではなく、＋の上に生やす。選択肢が指の位置に出る
+ * うえ、棚を見たまま選べる。そのぶん、モーダルが持っていた「外を押すと
+ * 閉じる」「Escape で閉じる」「背後を押せなくする」は自分で引き受ける。
+ * 幕を敷かないと、開いたまま裏の本を押せてしまう。
+ *
+ * ＋は開いている間だけ×になる。読み上げの名前は「本を登録する」のまま
+ * 変えず、開いているかどうかは aria-expanded が伝える。
  */
-function AddSheet(props: { onScan: () => void; onManual: () => void; onClose: () => void }) {
+function AddDial(props: { onScan: () => void; onManual: () => void }) {
+  const [open, setOpen] = createSignal(false)
+
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') props.onClose()
+    if (event.key === 'Escape' && open()) setOpen(false)
   }
   document.addEventListener('keydown', onKeyDown)
   onCleanup(() => document.removeEventListener('keydown', onKeyDown))
 
   return (
-    // 背景を押しても閉じる。ボタンの上まで伝わらないよう、中身で止める
-    <div
-      class="fixed inset-0 z-10 flex items-center justify-center bg-ink/44 p-6"
-      onClick={props.onClose}
-    >
-      {/* 影は1枚だけ。棚の上に紙が1枚乗っているくらいの浮かせ方にする */}
+    <>
+      <Show when={open()}>
+        <div class="fixed inset-0 z-10 bg-ink/44" onClick={() => setOpen(false)} />
+      </Show>
+
+      {/*
+        並びは DOM の順のまま下から積む（flex-col-reverse）。＋を先に書いて
+        おくと、＋から Tab を押した人が上へ順に辿れる。逆に書くと、開いた
+        直後に選択肢が後ろへ流れて拾えない。
+
+        重なりの順は開いている間だけ上げる。常に上げておくと、本棚の
+        切り替えシートを開いたときに＋がその幕を突き抜けて浮く。
+      */}
       <div
-        class="flex w-full max-w-[320px] flex-col gap-2 rounded-[14px] bg-surface p-5 shadow-[0_12px_32px_rgba(27,35,32,0.18)]"
-        role="dialog"
-        aria-modal="true"
-        aria-label="本を登録する"
-        onClick={(event) => event.stopPropagation()}
+        class="absolute right-4 bottom-[calc(20px+env(safe-area-inset-bottom))] flex flex-col-reverse items-end gap-3"
+        classList={{ 'z-20': open() }}
       >
         <button
           type="button"
-          class="min-h-[52px] cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          onClick={props.onScan}
+          class="flex size-14 cursor-pointer items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_14px_rgba(27,35,32,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          aria-label="本を登録する"
+          aria-expanded={open()}
+          onClick={() => setOpen(!open())}
         >
-          スキャンして登録
+          <Show when={open()} fallback={<FiPlus size={24} stroke-width={1.6} />}>
+            <FiX size={24} stroke-width={1.6} />
+          </Show>
         </button>
-        <button
-          type="button"
-          class="min-h-[52px] cursor-pointer rounded-[10px] border border-border bg-surface text-[15px] font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          onClick={props.onManual}
-        >
-          手動で登録
-        </button>
-        {/* 背景を押せば閉じるが、それだけでは気づけない */}
-        <button
-          type="button"
-          class="mt-1 min-h-11 cursor-pointer self-center py-2 text-[14px] text-muted"
-          onClick={props.onClose}
-        >
-          やめる
-        </button>
+
+        <Show when={open()}>
+          {/* 主なほうを＋の隣に置く。遠いほうほど押しにくい */}
+          <AddAction
+            label="スキャンして登録"
+            icon={<FiCamera size={20} stroke-width={1.6} />}
+            onClick={props.onScan}
+          />
+          <AddAction
+            label="手動で登録"
+            icon={<FiEdit3 size={20} stroke-width={1.6} />}
+            onClick={props.onManual}
+          />
+        </Show>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -373,7 +428,6 @@ export default function ShelfScreen(props: ShelfScreenProps) {
   const [status, setStatus] = createSignal<StatusFilter>('all')
   const [loading, setLoading] = createSignal(true)
   const [error, setError] = createSignal<string>()
-  const [adding, setAdding] = createSignal(false)
   const [switching, setSwitching] = createSignal(false)
   const [state, setState] = createSignal<AccountState>('guest')
   const [libraries, setLibraries] = createSignal<Library[]>([])
@@ -461,22 +515,12 @@ export default function ShelfScreen(props: ShelfScreenProps) {
   const switchable = () => libraries().length > 1
 
   return (
-    <main class="mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
+    // relative なのは＋を棚の上に浮かせるため。基準を main に取ると、
+    // 窓が 480px より広くても＋が棚から離れない
+    <main class="relative mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
       <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
-        {/* 棚に何も無いうちはアカウントも＋も出さない。やることは
-            下の2つのボタンに寄せる */}
-        <Show when={!blank()} fallback={<span class="size-11 flex-none" />}>
-          {/* 人型では狭い。この先にあるのはアカウントだけでなく、本棚の
-              名前や削除もある。持ち物の設定として通る絵にする */}
-          <button
-            type="button"
-            class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            aria-label="設定"
-            onClick={props.onAccount}
-          >
-            <FiSettings size={20} stroke-width={1.6} />
-          </button>
-        </Show>
+        {/* 設定は右上に移した。左は本棚名を中央に保つぶんだけ空ける */}
+        <span class="size-11 flex-none" />
 
         {/* 本棚が1つしか無い人に選択肢を見せない。使い始めたばかりの人は
             必ずここに来るので、増えるまでは今までと同じ見た目にする */}
@@ -498,16 +542,17 @@ export default function ShelfScreen(props: ShelfScreenProps) {
           )}
         </Show>
 
+        {/* 棚に何も無いうちは設定も出さない。やることは下の2つのボタンに寄せる */}
         <Show when={!blank()} fallback={<span class="size-11 flex-none" />}>
+          {/* 歯車ではなく「…」。この先にあるのはアカウントと本棚の管理で、
+              設定というより、この画面に載せきらなかった残りの引き出し */}
           <button
             type="button"
             class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            aria-label="本を登録する"
-            aria-haspopup="dialog"
-            aria-expanded={adding()}
-            onClick={() => setAdding(true)}
+            aria-label="設定"
+            onClick={props.onAccount}
           >
-            <FiPlus size={22} stroke-width={1.6} />
+            <FiMoreHorizontal size={22} stroke-width={1.6} />
           </button>
         </Show>
       </header>
@@ -577,8 +622,10 @@ export default function ShelfScreen(props: ShelfScreenProps) {
         </div>
       </div>
 
-      {/* 一覧と同じ理由で min-h-0。ここだけがスクロールする */}
-      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-[calc(16px+env(safe-area-inset-bottom))]">
+      {/* 一覧と同じ理由で min-h-0。ここだけがスクロールする。
+          下の余白が広いのは＋のぶん。最後の行が＋の下に隠れると、
+          そこで終わりなのかまだ続くのかが分からない */}
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-[calc(88px+env(safe-area-inset-bottom))]">
         <Show
           when={!loading()}
           fallback={
@@ -603,6 +650,16 @@ export default function ShelfScreen(props: ShelfScreenProps) {
           </Show>
         </Show>
       </div>
+
+      {/*
+        ＋は棚の上に浮かせる。片手で持つと親指が届くのは画面の下半分で、
+        ヘッダーの右上は一番遠い角だった。棚の行を減らしたくないので
+        場所は取らせず、書影に重ねる。
+
+        空の棚には出さない。あちらは下端が「スキャンをはじめる」で
+        埋まっていて、同じ用事のボタンが2つ並ぶことになる。
+      */}
+      <AddDial onScan={props.onScan} onManual={props.onManual} />
       </Show>
 
       <Show when={switching()}>
@@ -617,13 +674,6 @@ export default function ShelfScreen(props: ShelfScreenProps) {
         />
       </Show>
 
-      <Show when={adding()}>
-        <AddSheet
-          onScan={props.onScan}
-          onManual={props.onManual}
-          onClose={() => setAdding(false)}
-        />
-      </Show>
     </main>
   )
 }
