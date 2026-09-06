@@ -68,7 +68,7 @@ describe('AccountScreen', () => {
       await userEvent.click(screen.getByRole('button', { name: '登録する' }))
 
       expect(link).toHaveBeenCalledWith('Reader@Example.com')
-      expect(await screen.findByText('メールを送りました')).toBeInTheDocument()
+      expect(await screen.findByText('メールを送信しました')).toBeInTheDocument()
     })
 
     it('形が崩れているうちは押させない', async () => {
@@ -104,7 +104,7 @@ describe('AccountScreen', () => {
       await userEvent.click(screen.getByRole('button', { name: '登録する' }))
 
       expect(await screen.findByText(/既に使われています/)).toBeInTheDocument()
-      expect(screen.queryByText('メールを送りました')).not.toBeInTheDocument()
+      expect(screen.queryByText('メールを送信しました')).not.toBeInTheDocument()
     })
   })
 
@@ -160,7 +160,7 @@ describe('AccountScreen', () => {
       await userEvent.click(screen.getByRole('button', { name: 'リンクを送る' }))
 
       expect(signIn).toHaveBeenCalledWith('reader@example.com')
-      expect(await screen.findByText('メールを送りました')).toBeInTheDocument()
+      expect(await screen.findByText('メールを送信しました')).toBeInTheDocument()
     })
 
     it('登録されていないメールなら、そう伝える', async () => {
@@ -264,7 +264,7 @@ describe('AccountScreen', () => {
       await userEvent.type(await screen.findByLabelText('メールアドレス'), 'reader@example.com')
       await userEvent.click(screen.getByRole('button', { name: '登録する' }))
 
-      expect(await screen.findByText('メールを送りました')).toBeInTheDocument()
+      expect(await screen.findByText('メールを送信しました')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'わたしの本棚 3冊' })).not.toBeInTheDocument()
     })
   })

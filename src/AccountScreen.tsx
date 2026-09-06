@@ -129,7 +129,7 @@ export default function AccountScreen(props: AccountScreenProps) {
           <Switch>
             {/* メールを送ったあとは、次にやることだけを残す */}
             <Match when={phase() === 'sent'}>
-              <p class="text-[15px] font-bold">メールを送りました</p>
+              <p class="text-[15px] font-bold">メールを送信しました</p>
               <p class="mt-2 text-[13px] leading-[1.8] text-muted text-pretty">
                 {input()} 宛のリンクを開くと手続きが済みます。
                 <br />
@@ -284,7 +284,7 @@ export default function AccountScreen(props: AccountScreenProps) {
           class="mt-2 min-h-[52px] w-full cursor-pointer rounded-[10px] border border-accent bg-accent text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-border disabled:bg-paper disabled:text-muted"
           disabled={!ready() || phase() === 'sending'}
         >
-          {phase() === 'sending' ? '送っています…' : action}
+          {phase() === 'sending' ? '送信しています…' : action}
         </button>
       </form>
     )
