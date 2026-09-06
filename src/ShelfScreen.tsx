@@ -1,5 +1,5 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
-import { FiChevronDown, FiPlus, FiSettings } from 'solid-icons/fi'
+import { FiChevronDown, FiMoreHorizontal, FiPlus, FiSettings } from 'solid-icons/fi'
 import NewLibraryForm from './NewLibraryForm.tsx'
 import { addLibrary, listDeps, listLibraries } from './lib/api.ts'
 import type { AccountState } from './lib/account.ts'
@@ -465,19 +465,8 @@ export default function ShelfScreen(props: ShelfScreenProps) {
     // 窓が 480px より広くても＋が棚から離れない
     <main class="relative mx-auto flex h-[100dvh] max-w-[480px] flex-col bg-surface">
       <header class="flex h-[52px] flex-none items-center justify-between border-b border-border px-4">
-        {/* 棚に何も無いうちは設定も出さない。やることは下の2つのボタンに寄せる */}
-        <Show when={!blank()} fallback={<span class="size-11 flex-none" />}>
-          {/* 人型では狭い。この先にあるのはアカウントだけでなく、本棚の
-              名前や削除もある。持ち物の設定として通る絵にする */}
-          <button
-            type="button"
-            class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            aria-label="設定"
-            onClick={props.onAccount}
-          >
-            <FiSettings size={20} stroke-width={1.6} />
-          </button>
-        </Show>
+        {/* 設定は右上に移した。左は本棚名を中央に保つぶんだけ空ける */}
+        <span class="size-11 flex-none" />
 
         {/* 本棚が1つしか無い人に選択肢を見せない。使い始めたばかりの人は
             必ずここに来るので、増えるまでは今までと同じ見た目にする */}
@@ -499,9 +488,19 @@ export default function ShelfScreen(props: ShelfScreenProps) {
           )}
         </Show>
 
-        {/* ＋は棚の上に下ろした。左の歯車と釣り合う幅だけ空けて、
-            本棚名を中央に置いたままにする */}
-        <span class="size-11 flex-none" />
+        {/* 棚に何も無いうちは設定も出さない。やることは下の2つのボタンに寄せる */}
+        <Show when={!blank()} fallback={<span class="size-11 flex-none" />}>
+          {/* 歯車ではなく「…」。この先にあるのはアカウントと本棚の管理で、
+              設定というより、この画面に載せきらなかった残りの引き出し */}
+          <button
+            type="button"
+            class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            aria-label="設定"
+            onClick={props.onAccount}
+          >
+            <FiMoreHorizontal size={22} stroke-width={1.6} />
+          </button>
+        </Show>
       </header>
 
       <Show when={error()}>

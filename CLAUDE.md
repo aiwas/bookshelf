@@ -66,7 +66,7 @@ manual--この本を本棚に追加-->review
 review--N冊を本棚に追加-->shelf
 
 shelf--本を選択-->detail
-shelf--歯車アイコン-->settings
+shelf--右上の…-->settings
 shelf--本棚名・2つ以上のとき-->switcher
 switcher--歯車-->library
 settings--本棚を選択-->library

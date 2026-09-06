@@ -119,7 +119,7 @@ export default function AccountScreen(props: AccountScreenProps) {
         >
           戻る
         </button>
-        {/* 入口が歯車になり、本棚の管理も入った。アカウントだけの画面ではない */}
+        {/* 入口が「…」になり、本棚の管理も入った。アカウントだけの画面ではない */}
         <span class="text-[15px] font-bold">設定</span>
         <span class="size-11 flex-none" />
       </header>
