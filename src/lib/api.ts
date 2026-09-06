@@ -82,6 +82,43 @@ export async function renameLibrary(client: Client, id: string, name: string): P
 }
 
 /**
+ * この本棚の閲覧リンク。まだ発行していなければ null。
+ *
+ * 1本棚につき1本なので、行があれば公開中、無ければ非公開でよい。
+ */
+export async function readShareToken(client: Client, libraryId: string): Promise<string | null> {
+  const { data, error } = await client
+    .from('library_shares')
+    .select('token')
+    .eq('library_id', libraryId)
+    .maybeSingle()
+  if (error !== null) throw new Error(`公開の状態を読めませんでした: ${error.message}`)
+  return data?.token ?? null
+}
+
+/**
+ * 閲覧リンクを発行する。
+ *
+ * トークンは DB の既定値（uuid からハイフンを抜いた32桁）に任せる。
+ * 匿名アカウントは RLS が弾く。期限は当面付けない
+ */
+export async function createShare(client: Client, libraryId: string): Promise<string> {
+  const { data, error } = await client
+    .from('library_shares')
+    .insert({ library_id: libraryId })
+    .select('token')
+    .single()
+  if (error !== null) throw new Error(`公開リンクを作れませんでした: ${error.message}`)
+  return data.token
+}
+
+/** 閲覧リンクを失効させる。配ったURLは以後どれも開かなくなる */
+export async function deleteShare(client: Client, libraryId: string): Promise<void> {
+  const { error } = await client.from('library_shares').delete().eq('library_id', libraryId)
+  if (error !== null) throw new Error(`公開をやめられませんでした: ${error.message}`)
+}
+
+/**
  * 本棚を蔵書ごと消す。
  *
  * items も library_shares も cascade で落ちる。最後の1つを消そうとしたときは

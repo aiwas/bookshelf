@@ -105,6 +105,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "items_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "public_shelf_items"
+            referencedColumns: ["book_id"]
+          },
+          {
             foreignKeyName: "items_library_id_fkey"
             columns: ["library_id"]
             isOneToOne: false
@@ -186,7 +193,7 @@ export type Database = {
           {
             foreignKeyName: "library_shares_library_id_fkey"
             columns: ["library_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "libraries"
             referencedColumns: ["id"]
           },
@@ -197,27 +204,17 @@ export type Database = {
       public_shelf_items: {
         Row: {
           added_at: string | null
+          authors: string[] | null
           book_id: string | null
+          cover_url: string | null
+          isbn13: string | null
           library_id: string | null
-        }
-        Insert: {
-          added_at?: string | null
-          book_id?: string | null
-          library_id?: string | null
-        }
-        Update: {
-          added_at?: string | null
-          book_id?: string | null
-          library_id?: string | null
+          published_year: number | null
+          publisher: string | null
+          purchase_url: string | null
+          title: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "items_book_id_fkey"
-            columns: ["book_id"]
-            isOneToOne: false
-            referencedRelation: "books"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "items_library_id_fkey"
             columns: ["library_id"]
