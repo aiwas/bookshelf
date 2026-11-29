@@ -9,6 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "format": "oxfmt --write",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint --deny-warnings",
     "gen:types": "npx supabase gen types typescript --linked > src/lib/database.types.ts.tmp && mv src/lib/database.types.ts.tmp src/lib/database.types.ts"
   },
   "dependencies": {
@@ -26,6 +29,8 @@
     "@testing-library/user-event": "^14.6.6",
     "@types/node": "^24.13.3",
     "jsdom": "^30.0.1",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.2",
     "vite": "^8.2.2",

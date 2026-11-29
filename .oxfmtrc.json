@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": true,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "src/lib/database.types.ts",
+    "src/lib/__fixtures__/",
+    "supabase/functions/*/lib"
+  ]
+}

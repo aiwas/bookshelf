@@ -53,6 +53,7 @@ export default function ScanScreen(props: ScanScreenProps) {
   const [torchOn, setTorchOn] = createSignal(false)
   const [torchAvailable, setTorchAvailable] = createSignal(false)
 
+  // oxlint-disable-next-line eslint/no-unassigned-vars -- Solid assigns this through the JSX ref.
   let video!: HTMLVideoElement
   let stream: MediaStream | undefined
   let canvas: HTMLCanvasElement | undefined
