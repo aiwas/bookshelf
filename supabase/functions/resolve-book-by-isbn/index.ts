@@ -9,7 +9,7 @@
 import { createClient } from '@supabase/supabase-js'
 
 import type { Book } from './lib/book.ts'
-import { rakutenCoverSource } from './lib/cover.ts'
+import { openBdCoverSource, openBdCoverUrl } from './lib/cover.ts'
 import type { Database } from './lib/database.types.ts'
 import { toIsbn13 } from './lib/isbn.ts'
 import { DEFAULT_PROVIDERS } from './lib/providers.ts'
@@ -39,15 +39,7 @@ const admin = createClient<Database>(
 
 const resolver = createBookResolver({ providers: DEFAULT_PROVIDERS })
 
-// 書影の供給元。アプリIDが設定されていなければ何も引かない（その場合は
-// openBD が書誌に添えてきた書影だけが残る）
-const coverSource = rakutenCoverSource({
-  applicationId: Deno.env.get('RAKUTEN_APP_ID') ?? '',
-  accessKey: Deno.env.get('RAKUTEN_ACCESS_KEY') ?? '',
-  // 楽天のアプリに「許可するWebサイト」として届け出たURL。値が変わったら
-  // ここを直さないと 403 で弾かれるので、コードに埋めずに設定で持つ
-  siteUrl: Deno.env.get('RAKUTEN_SITE_URL') ?? '',
-})
+type BookRow = Database['public']['Tables']['books']['Row']
 
 /** 既定の1件として扱うのは isbn_version = 1 の行 */
 async function findCached(isbn13: string) {
@@ -64,14 +56,13 @@ async function findCached(isbn13: string) {
  * 書影を埋め直す。
  *
  * 書影は後から出てくることがある（刊行直後は無い、供給元が入れ替わる）。
- * すでに貯めてある行でも空なら引き直して、取れたら書き戻す。
- * 取れなくても静かに元の行を返す。
+ * キャッシュに使える書影がなければ openBD を引く。以前の提供元のURLは返さない。
  */
-async function fillCover(row: { id: string; isbn13: string | null; cover_url: string | null }) {
-  if (row.cover_url !== null || row.isbn13 === null) return row
+async function fillCover(row: BookRow): Promise<BookRow> {
+  if (openBdCoverUrl(row.cover_url) !== null) return row
 
-  const coverUrl = await coverSource(row.isbn13, fetch)
-  if (coverUrl === null) return row
+  const coverUrl = row.isbn13 === null ? null : await openBdCoverSource(row.isbn13, fetch)
+  if (coverUrl === null) return { ...row, cover_url: null }
 
   const { data } = await admin
     .from('books')
@@ -79,7 +70,7 @@ async function fillCover(row: { id: string; isbn13: string | null; cover_url: st
     .eq('id', row.id)
     .select('*')
     .single()
-  return data ?? row
+  return data ?? { ...row, cover_url: coverUrl }
 }
 
 async function save(book: Book, purchaseUrl: string | null, coverUrl: string | null) {
@@ -102,7 +93,10 @@ async function save(book: Book, purchaseUrl: string | null, coverUrl: string | n
   if (error) {
     // 同じ ISBN を同時に引くと unique 制約でぶつかる。
     // 先に入れた側の行を返せばよい
-    if (error.code === '23505') return await findCached(book.isbn13)
+    if (error.code === '23505') {
+      const cached = await findCached(book.isbn13)
+      return cached === null ? null : { ...cached, cover_url: openBdCoverUrl(cached.cover_url) }
+    }
     throw new Error(`書誌の保存に失敗しました: ${error.message}`)
   }
   return data
@@ -141,10 +135,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     // 取扱の確認と書影の取得は互いに関係がないので並べて投げる。
-    // 書誌に書影が添えられていた場合はそれを優先し、問い合わせない
     const [purchaseUrl, coverUrl] = await Promise.all([
       findPurchaseUrl(isbn13, fetch),
-      book.coverUrl !== null ? Promise.resolve(book.coverUrl) : coverSource(isbn13, fetch),
+      openBdCoverSource(isbn13, fetch),
     ])
     const saved = await save(book, purchaseUrl, coverUrl)
 

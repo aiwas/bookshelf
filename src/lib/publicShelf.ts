@@ -11,6 +11,8 @@
  * シンボリックリンクなので、同じコードが Deno でも動く。
  */
 
+import { openBdCoverUrl } from './cover.ts'
+
 /** public_shelf_items の1行。ビューの列はどれも null を許す */
 export interface PublicShelfRow {
   added_at: string | null
@@ -91,7 +93,11 @@ export function isExpired(expiresAt: string | null, now: Date): boolean {
  * 本は added_at が揃うので、そこを書名で固定しないと読み込むたびに順番が
  * 変わる。
  */
-export function toPublicShelf(name: string, rows: readonly PublicShelfRow[]): PublicShelf {
+export function toPublicShelf(
+  name: string,
+  rows: readonly PublicShelfRow[],
+  approvedCoverIsbns: ReadonlySet<string> = new Set(),
+): PublicShelf {
   const books: PublicBook[] = []
   for (const row of rows) {
     // ビューの列はどれも null を許す。id か書名か登録日が欠けた行は、
@@ -105,7 +111,10 @@ export function toPublicShelf(name: string, rows: readonly PublicShelfRow[]): Pu
       authors: row.authors ?? [],
       publisher: row.publisher,
       publishedYear: row.published_year,
-      coverUrl: row.cover_url,
+      coverUrl:
+        row.isbn13 !== null && approvedCoverIsbns.has(row.isbn13)
+          ? openBdCoverUrl(row.cover_url)
+          : null,
       purchaseUrl: row.purchase_url,
       addedAt: row.added_at,
     })

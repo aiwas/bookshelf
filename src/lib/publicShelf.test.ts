@@ -132,10 +132,13 @@ describe('toPublicShelf', () => {
     expect(shelf.updatedAt).toBeNull()
   })
 
-  it('ビューの列を画面の形に直す', () => {
-    const shelf = toPublicShelf('本棚', [
-      row({ cover_url: 'https://example.test/c.jpg', purchase_url: 'https://example.test/p' }),
-    ])
+  it('ビューの列を画面の形に直し、承諾済みの openBD 書影を返す', () => {
+    const coverUrl = 'https://cover.openbd.jp/9784873115658.jpg'
+    const shelf = toPublicShelf(
+      '本棚',
+      [row({ cover_url: coverUrl, purchase_url: 'https://example.test/p' })],
+      new Set(['9784873115658']),
+    )
 
     expect(shelf.books[0]).toEqual({
       id: 'b1',
@@ -144,10 +147,19 @@ describe('toPublicShelf', () => {
       authors: ['Dustin Boswell'],
       publisher: 'オライリー・ジャパン',
       publishedYear: 2012,
-      coverUrl: 'https://example.test/c.jpg',
+      coverUrl,
       purchaseUrl: 'https://example.test/p',
       addedAt: '2026-09-01T00:00:00Z',
     })
+  })
+
+  it('利用承諾が未確認の書影と、他の提供元から保存した書影は公開しない', () => {
+    const openBd = row({ cover_url: 'https://cover.openbd.jp/9784873115658.jpg' })
+    const rakuten = row({ cover_url: 'https://thumbnail.image.rakuten.co.jp/c.jpg' })
+
+    expect(toPublicShelf('本棚', [openBd]).books[0]?.coverUrl).toBeNull()
+    const approved = new Set(['9784873115658'])
+    expect(toPublicShelf('本棚', [rakuten], approved).books[0]?.coverUrl).toBeNull()
   })
 
   it('ISBN の無い本も並べる', () => {

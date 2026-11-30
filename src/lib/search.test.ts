@@ -50,7 +50,7 @@ describe('toSearchQuery', () => {
 })
 
 describe('ndlTitleSearch', () => {
-  it('書名と件数を付けて問い合わせる', async () => {
+  it('書名と件数を指定し、国会図書館自身の書誌に絞る', async () => {
     const doFetch = vi.fn(respondWith(titleSearch))
     await ndlTitleSearch({ fetch: doFetch, limit: 5 })('SQLアンチパターン')
 
@@ -58,6 +58,7 @@ describe('ndlTitleSearch', () => {
     expect(`${url.origin}${url.pathname}`).toBe('https://ndlsearch.ndl.go.jp/api/opensearch')
     expect(url.searchParams.get('title')).toBe('SQLアンチパターン')
     expect(url.searchParams.get('cnt')).toBe('5')
+    expect(url.searchParams.get('dpid')).toBe('iss-ndl-opac iss-ndl-opac-inprocess')
   })
 
   it('候補を書誌にして返す', async () => {

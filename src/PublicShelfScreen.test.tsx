@@ -73,7 +73,7 @@ describe('PublicShelfScreen', () => {
       show({ ok: true, shelf: shelf() })
 
       await screen.findByText('リーダブルコード', { selector: 'p' })
-      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: '丸善ジュンク堂で見る' })).not.toBeInTheDocument()
     })
 
     it('書影があれば出し、読み込めなければ書名のタイルに戻す', async () => {

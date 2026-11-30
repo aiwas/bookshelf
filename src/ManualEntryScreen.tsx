@@ -197,8 +197,7 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
                   aria-pressed={check().isbn13 === book.isbn13}
                   onClick={() => setRaw(book.isbn13)}
                 >
-                  {/* 楽天は書影を添えてくる。国会図書館サーチは持っていないので、
-                      その場合は本棚と同じく書名を刷ったタイルで代える。
+                  {/* 書影が無い場合は、本棚と同じく書名を刷ったタイルで代える。
                       items-start にしてあるのは、伸ばすと書名を切る枠が広がって
                       切り落とした次の行が下から覗くため */}
                   <span

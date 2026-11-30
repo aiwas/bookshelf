@@ -145,6 +145,11 @@ describe('coverSourceFor', () => {
     expect(coverSourceFor({ ...base, coverUrl: null, isbn13: '9784048685191' })).toBeNull()
     expect(coverSourceFor({ ...base, coverUrl: null, isbn13: null })).toBeNull()
   })
+
+  it('以前に保存した楽天の書影は表示しない', () => {
+    const book = { ...base, coverUrl: 'https://thumbnail.image.rakuten.co.jp/cover.jpg' }
+    expect(coverSourceFor(book)).toBeNull()
+  })
 })
 
 describe('STATUS_LABELS', () => {

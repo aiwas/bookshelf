@@ -2,6 +2,15 @@ import type { Book } from './book.ts'
 import { normalizePersonName } from './book.ts'
 import { toIsbn13 } from './isbn.ts'
 
+/** 国立国会図書館が作成した蔵書と新着の書誌データ（CC BY 4.0）だけを検索する */
+export function ndlOpenSearchUrl(params: Record<string, string>): string {
+  const query = new URLSearchParams({
+    ...params,
+    dpid: 'iss-ndl-opac iss-ndl-opac-inprocess',
+  })
+  return `https://ndlsearch.ndl.go.jp/api/opensearch?${query}`
+}
+
 /**
  * 国会図書館サーチ OpenSearch のレスポンスを Book に潰す。
  *

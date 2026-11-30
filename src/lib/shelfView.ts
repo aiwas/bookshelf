@@ -1,3 +1,4 @@
+import { openBdCoverUrl } from './cover.ts'
 import type { ResolvedBook, ShelfEntry, ShelfStatus } from './shelf.ts'
 
 /** 落とす記号。長音符（ー）は語の一部なので含めない */
@@ -70,23 +71,9 @@ export function coverTint(title: string): string {
   return TINTS[hash % TINTS.length]
 }
 
-/**
- * 表示に使う書影のURL。出せるものが無ければ null。
- *
- * いまの供給源は books に保存された書影（openBD 由来）だけ。収録率は低く、
- * 実測では9冊中1冊しか持っていない。
- *
- * 国立国会図書館の書影API（ndlsearch.ndl.go.jp/thumbnail/{isbn}.jpg）は
- * 収録率が高く一度は採用したが、JPRO の規約改定に伴い 2026-03-31 で
- * 提供が終了している。現在も ndlsearch 自身からの要求だけは通るため
- * 生きているように見えるが、それはNDLのサイト用に残っているだけで、
- * 外部から使う手段は無い。復活させないこと。
- *
- * 他の供給源を足すならここに書く。呼び出し側は読み込み失敗を拾って
- * 代わりの見た目に落とすので、URL が確実に生きている必要はない。
- */
+/** 本棚では openBD の書影だけを使う */
 export function coverSourceFor(book: ResolvedBook): string | null {
-  return book.coverUrl
+  return openBdCoverUrl(book.coverUrl)
 }
 
 export const STATUS_LABELS: Record<ShelfStatus, string> = {

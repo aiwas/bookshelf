@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { rakutenCoverSource } from './cover.ts'
+import openBd from './__fixtures__/openbd.json'
 import rakuten from './__fixtures__/rakuten.json'
+import { openBdCoverSource, rakutenCoverSource } from './cover.ts'
 
 const ISBN = '9784048682206'
 const CREDS = {
@@ -15,6 +16,28 @@ function respondWith(body: unknown, status = 200): typeof fetch {
   return (async () =>
     new Response(JSON.stringify(body), { status })) as unknown as typeof fetch
 }
+
+describe('openBdCoverSource', () => {
+  const record = openBd[0]
+  const isbn13 = record.summary.isbn
+  const coverUrl = `https://cover.openbd.jp/${isbn13}.jpg`
+  const withCover = { ...record, summary: { ...record.summary, cover: coverUrl } }
+
+  it('同じ ISBN の openBD 書影をそのまま返す', async () => {
+    const doFetch = vi.fn(respondWith([withCover]))
+    expect(await openBdCoverSource(isbn13, doFetch)).toBe(coverUrl)
+    expect(doFetch).toHaveBeenCalledWith(`https://api.openbd.jp/v1/get?isbn=${isbn13}`, {
+      signal: expect.any(AbortSignal),
+    })
+  })
+
+  it('未収録、別の ISBN、または別の提供元の書影を除外する', async () => {
+    expect(await openBdCoverSource(isbn13, respondWith([null]))).toBeNull()
+    expect(await openBdCoverSource('9784873115658', respondWith([withCover]))).toBeNull()
+    const otherCover = { ...record, summary: { ...record.summary, cover: LARGE } }
+    expect(await openBdCoverSource(isbn13, respondWith([otherCover]))).toBeNull()
+  })
+})
 
 describe('rakutenCoverSource', () => {
   it('いちばん大きい書影のURLを返す', async () => {

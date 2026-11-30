@@ -16,6 +16,7 @@
 import { createClient } from '@supabase/supabase-js'
 
 import type { Database } from './lib/database.types.ts'
+import { isIsbn13 } from './lib/isbn.ts'
 import { isExpired, readShareToken, toPublicShelf } from './lib/publicShelf.ts'
 
 const CORS_HEADERS: Record<string, string> = {
@@ -51,6 +52,9 @@ const admin = createClient<Database>(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
   { auth: { persistSession: false } },
 )
+const approvedCoverIsbns = new Set(
+  (Deno.env.get('OPENBD_APPROVED_ISBNS') ?? '').split(/[\s,]+/).filter(isIsbn13),
+)
 
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS })
@@ -84,7 +88,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // リンクは外部キーで本棚を指しているので普通は欠けない
     if (library === null) return json({ error: 'notFound' }, 404)
 
-    return json({ shelf: toPublicShelf(library.name, rows ?? []) }, 200, true)
+    return json({ shelf: toPublicShelf(library.name, rows ?? [], approvedCoverIsbns) }, 200, true)
   } catch (cause) {
     // 読めなかったことを「本が無い」に潰さない。相手の不調が
     // 「蔵書が少ない」としか見えないと気づけない

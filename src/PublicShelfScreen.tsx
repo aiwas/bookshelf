@@ -120,8 +120,6 @@ function PublicBookRow(props: { book: PublicBook }) {
           </p>
         </Show>
 
-        {/* 購入リンクは openBD の書誌を使わせてもらう対価でもあるので、
-            取扱が確認できた本には必ず出す */}
         <Show when={props.book.purchaseUrl}>
           {(url) => (
             <a
@@ -243,7 +241,14 @@ export default function PublicShelfScreen(props: PublicShelfScreenProps) {
 
               <footer class="flex flex-none flex-col gap-1.5 border-t border-border px-5 pt-4 pb-[calc(24px+env(safe-area-inset-bottom))]">
                 <p class="text-[11px] leading-[1.8] text-muted">
-                  書誌情報 : openBD / 国立国会図書館サーチ　書影 : 楽天ブックス
+                  書誌情報は
+                  <a href="https://ndlsearch.ndl.go.jp/" class="underline">
+                    国立国会図書館サーチ
+                  </a>
+                  <a href="https://creativecommons.org/licenses/by/4.0/" class="underline">
+                    （CC BY 4.0）
+                  </a>
+                  と一部 openBD。書影は openBD
                 </p>
                 <p class="text-[11px] leading-[1.8] text-muted">
                   メモ・評価・置き場所は公開されません

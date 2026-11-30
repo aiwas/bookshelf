@@ -1,19 +1,29 @@
+import { openBdProvider } from './providers.ts'
 import type { RakutenCredentials } from './rakuten.ts'
 import { hasRakutenCredentials, rakutenHeaders, rakutenItems, rakutenUrl } from './rakuten.ts'
 import type { FetchLike } from './resolver.ts'
 
-/**
- * ISBN から書影のURLを引く。見つからなければ null。
- *
- * 書誌チェーンとは別に置いている。チェーンは「どこか1つが勝つ」構造だが、
- * 書影はどこが勝ったかに関わらず埋めたいため。実際いまの典型は
- * 「openBD が書誌を返し、書影だけ無い」という形になっている。
- *
- * 供給元を差し替えられるようにしてあるのは、一度これで失敗しているから。
- * 国立国会図書館の書影APIは JPRO の規約改定に伴い 2026-03-31 で提供が
- * 終了した。次も同じことが起きうる前提で作る。
- */
+/** ISBN から書影のURLを引く。見つからなければ null */
 export type CoverSource = (isbn13: string, doFetch: FetchLike) => Promise<string | null>
+
+/** 現在表示できる書影だけを返す。以前に保存した他社のURLもここで除外する */
+export function openBdCoverUrl(url: string | null): string | null {
+  return url?.startsWith('https://cover.openbd.jp/') ? url : null
+}
+
+/** openBD の書影を取得する。書影を取れない場合も書誌の登録は続ける */
+export const openBdCoverSource: CoverSource = async (isbn13, doFetch) => {
+  try {
+    const book = await openBdProvider.lookup(isbn13, {
+      fetch: doFetch,
+      signal: AbortSignal.timeout(5000),
+    })
+    return book?.isbn13 === isbn13 ? openBdCoverUrl(book.coverUrl) : null
+  } catch (cause) {
+    console.warn(`書影の取得に失敗しました: ${cause}`)
+    return null
+  }
+}
 
 /** どこにも当たらなかったとき用。設定が無い環境でも動くようにする */
 export const noCoverSource: CoverSource = async () => null

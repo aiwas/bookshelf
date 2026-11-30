@@ -1,6 +1,6 @@
 import type { Book } from './book.ts'
 import { fromRakutenItem } from './book.ts'
-import { booksFromNdlOpenSearch } from './ndl.ts'
+import { booksFromNdlOpenSearch, ndlOpenSearchUrl } from './ndl.ts'
 import type { RakutenCredentials } from './rakuten.ts'
 import { hasRakutenCredentials, rakutenHeaders, rakutenItems, rakutenUrl } from './rakuten.ts'
 import type { FetchLike } from './resolver.ts'
@@ -32,8 +32,6 @@ export function toSearchQuery(raw: string): string | null {
   const value = raw.replace(SPACES, ' ').trim()
   return value === '' ? null : value
 }
-
-const NDL_ENDPOINT = 'https://ndlsearch.ndl.go.jp/api/opensearch'
 
 /** 一画面に並べて選べるのはこのくらい。多すぎると選べない */
 const DEFAULT_LIMIT = 20
@@ -72,11 +70,9 @@ export function ndlTitleSearch(options: TitleSearchOptions = {}): TitleSearch {
     const query = toSearchQuery(title)
     if (query === null) return []
 
-    const url = new URL(NDL_ENDPOINT)
-    url.searchParams.set('title', query)
-    url.searchParams.set('cnt', String(limit))
+    const url = ndlOpenSearchUrl({ title: query, cnt: String(limit) })
 
-    const response = await doFetch(url.toString(), { signal: createSignal(timeoutMs) })
+    const response = await doFetch(url, { signal: createSignal(timeoutMs) })
     if (!response.ok) {
       throw new Error(
         `書名で探せませんでした: 国会図書館サーチが ${response.status} を返しました`,
