@@ -90,6 +90,18 @@ describe('ndlTitleSearch', () => {
     await expect(ndlTitleSearch({ fetch: respondWith('', 503) })('SQL')).rejects.toThrow(/503/)
   })
 
+  it('利用制限の応答からステータスと再試行の目安を引き継ぐ', async () => {
+    const doFetch = vi.fn(
+      async () => new Response(null, { status: 429, headers: { 'Retry-After': '60' } }),
+    )
+
+    await expect(ndlTitleSearch({ fetch: doFetch })('SQL')).rejects.toMatchObject({
+      status: 429,
+      retryAfter: '60',
+    })
+    expect(doFetch).toHaveBeenCalledTimes(1)
+  })
+
   it('制限時間の signal を渡す', async () => {
     const signal = new AbortController().signal
     const createSignal = vi.fn((_timeoutMs: number) => signal)
@@ -142,7 +154,7 @@ describe('rakutenTitleSearch', () => {
     })
   })
 
-  it('候補を書誌にして、返ってきた順に並べる', async () => {
+  it('書誌・書影・購入リンクを同じ商品から取り、返ってきた順に並べる', async () => {
     const books = await rakutenTitleSearch(CREDS, {
       fetch: respondWithJson(rakutenSearch),
     })('吾輩は猫である')
@@ -153,7 +165,29 @@ describe('rakutenTitleSearch', () => {
       '9784062856225',
       '9784167158057',
     ])
-    expect(books[0]?.coverUrl).toContain('thumbnail.image.rakuten.co.jp')
+    expect(books[0]).toMatchObject({
+      source: 'rakuten',
+      coverUrl: rakutenSearch.Items[0].largeImageUrl,
+      purchaseUrl: rakutenSearch.Items[0].itemUrl,
+    })
+  })
+
+  it('購入リンクのない商品は候補に含めない', async () => {
+    const doFetch = respondWithJson({ Items: [{ ...rakutenSearch.Items[0], itemUrl: '' }] })
+    const search = rakutenTitleSearch(CREDS, { fetch: doFetch })
+
+    expect(await search('猫')).toEqual([])
+  })
+
+  it('設定があれば楽天が返したアフィリエイトリンクを使う', async () => {
+    const affiliateUrl = 'https://hb.afl.rakuten.co.jp/hgc/partner/?pc=product'
+    const doFetch = vi.fn(respondWithJson({ Items: [{ ...rakutenSearch.Items[0], affiliateUrl }] }))
+    const search = rakutenTitleSearch(CREDS, { fetch: doFetch, affiliateId: 'partner' })
+
+    expect((await search('猫'))[0]?.purchaseUrl).toBe(affiliateUrl)
+    expect(new URL(String(doFetch.mock.calls[0][0])).searchParams.get('affiliateId')).toBe(
+      'partner',
+    )
   })
 
   it('相手が不調なら例外にする', async () => {
@@ -199,10 +233,16 @@ describe('chainSearches', () => {
     warn.mockRestore()
   })
 
-  it('全部落ちたときだけ例外にする', async () => {
-    // 相手の不調を「その本は無い」と伝えると、利用者は探すのをやめてしまう
+  it('両方で検索に失敗したらフォールバック側のエラーを返す', async () => {
     const chained = chainSearches(fails('楽天が落ちた'), fails('NDLが落ちた'))
-    await expect(chained('猫')).rejects.toThrow('楽天が落ちた')
+    await expect(chained('猫')).rejects.toThrow('NDLが落ちた')
+  })
+
+  it('最初に空振りし、フォールバックに失敗したら例外にする', async () => {
+    const fallback = ndlTitleSearch({ fetch: respondWith('', 429) })
+    const chained = chainSearches(async () => [], fallback)
+
+    await expect(chained('猫')).rejects.toMatchObject({ status: 429 })
   })
 
   it('どこにも無ければ空の配列', async () => {

@@ -70,6 +70,22 @@ export function isRakutenPurchaseUrl(url: string | null): boolean {
   return httpsUrl(url, (hostname) => isProductHost(hostname) || isAffiliateHost(hostname)) !== null
 }
 
+/** 書影と購入リンクは同じ楽天商品から取得する。 */
+export function rakutenBookProduct(item: unknown, affiliateId: string): RakutenBookProduct | null {
+  if (item === null || typeof item !== 'object') return null
+  const record = item as RakutenItem
+  const purchaseUrl =
+    (affiliateId !== '' ? httpsUrl(record.affiliateUrl, isAffiliateHost) : null) ??
+    httpsUrl(record.itemUrl, isProductHost)
+  if (purchaseUrl === null) return null
+
+  const coverUrl =
+    httpsUrl(record.largeImageUrl, isImageHost) ??
+    httpsUrl(record.mediumImageUrl, isImageHost) ??
+    httpsUrl(record.smallImageUrl, isImageHost)
+  return { coverUrl, purchaseUrl }
+}
+
 /**
  * ISBN が一致する楽天商品の書影と購入リンクを、その商品の応答から取得する。
  * null は未収録、undefined は設定不足や通信失敗。失敗時は次の機会に再試行する。
@@ -95,17 +111,9 @@ export function rakutenProductSource(credentials: RakutenCredentials, affiliateI
       }
 
       for (const item of rakutenItems(await response.json()) as RakutenItem[]) {
-        // 頼んだ本と違うものが返ってきたら使わない
         if (item?.isbn !== isbn13) continue
-        const purchaseUrl =
-          (affiliateId !== '' ? httpsUrl(item.affiliateUrl, isAffiliateHost) : null) ??
-          httpsUrl(item.itemUrl, isProductHost)
-        if (purchaseUrl === null) continue
-        const coverUrl =
-          httpsUrl(item.largeImageUrl, isImageHost) ??
-          httpsUrl(item.mediumImageUrl, isImageHost) ??
-          httpsUrl(item.smallImageUrl, isImageHost)
-        return { coverUrl, purchaseUrl }
+        const product = rakutenBookProduct(item, affiliateId)
+        if (product !== null) return product
       }
       return null
     } catch {

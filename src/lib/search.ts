@@ -1,5 +1,6 @@
 import type { Book } from './book.ts'
 import { fromRakutenItem } from './book.ts'
+import { rakutenBookProduct } from './cover.ts'
 import { booksFromNdlOpenSearch, ndlOpenSearchUrl } from './ndl.ts'
 import type { RakutenCredentials } from './rakuten.ts'
 import { hasRakutenCredentials, rakutenHeaders, rakutenItems, rakutenUrl } from './rakuten.ts'
@@ -8,11 +9,13 @@ import type { FetchLike } from './resolver.ts'
 /**
  * 書名から候補を挙げる。
  *
- * ISBN から1冊を引く resolver とは別に置いている。あちらは「どこか1つが
- * 勝てば終わり」だが、こちらは候補を並べて人に選んでもらうのが目的で、
- * 早く打ち切ってはいけない。
+ * 取得した候補から ISBN を選び、登録時に書誌を照会し直す。
  */
-export type TitleSearch = (title: string) => Promise<Book[]>
+export type TitleSearch = (title: string) => Promise<TitleSearchBook[]>
+
+export interface TitleSearchBook extends Book {
+  purchaseUrl?: string | null
+}
 
 /** 画面が使う依存。差し替えられるよう1メソッドに切ってある */
 export interface SearchDeps {
@@ -51,6 +54,17 @@ export interface TitleSearchOptions {
   limit?: number
 }
 
+export class NdlTitleSearchHttpError extends Error {
+  readonly status: number
+  readonly retryAfter: string | null
+
+  constructor(response: Response) {
+    super(`書名で探せませんでした: 国会図書館サーチが ${response.status} を返しました`)
+    this.status = response.status
+    this.retryAfter = response.headers.get('Retry-After')
+  }
+}
+
 /**
  * 国会図書館サーチで書名を引く。
  *
@@ -72,25 +86,18 @@ export function ndlTitleSearch(options: TitleSearchOptions = {}): TitleSearch {
 
     const url = ndlOpenSearchUrl({ title: query, cnt: String(limit) })
     const response = await doFetch(url, { signal: createSignal(timeoutMs) })
-    if (!response.ok) {
-      throw new Error(
-        `書名で探せませんでした: 国会図書館サーチが ${response.status} を返しました`,
-      )
-    }
+    if (!response.ok) throw new NdlTitleSearchHttpError(response)
 
     // cnt は相手への希望であって保証ではない。並べる件数はこちらで決める
     return booksFromNdlOpenSearch(await response.text()).slice(0, limit)
   }
 }
 
-/** 書籍検索。title で部分一致が引ける */
-const RAKUTEN_ENDPOINT =
-  'https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404'
-
-/** 楽天が1回で返せる上限 */
+const RAKUTEN_ENDPOINT = 'https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404'
 const RAKUTEN_MAX_HITS = 30
+const RAKUTEN_TIMEOUT_MS = 5000
 
-/** 資格情報が無い環境でも画面が動くように。何も探さない */
+/** 資格情報が無い環境ではフォールバックに委ねる。 */
 const noTitleSearch: TitleSearch = async () => []
 
 /**
@@ -106,14 +113,15 @@ const noTitleSearch: TitleSearch = async () => []
  */
 export function rakutenTitleSearch(
   credentials: RakutenCredentials,
-  options: TitleSearchOptions = {},
+  options: TitleSearchOptions & { affiliateId?: string } = {},
 ): TitleSearch {
   if (!hasRakutenCredentials(credentials)) return noTitleSearch
 
   const doFetch = options.fetch ?? ((url, init) => fetch(url, init))
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  const timeoutMs = options.timeoutMs ?? RAKUTEN_TIMEOUT_MS
   const createSignal = options.createSignal ?? ((ms: number) => AbortSignal.timeout(ms))
   const limit = Math.min(options.limit ?? DEFAULT_LIMIT, RAKUTEN_MAX_HITS)
+  const affiliateId = options.affiliateId ?? ''
 
   return async (title) => {
     const query = toSearchQuery(title)
@@ -123,52 +131,44 @@ export function rakutenTitleSearch(
       title: query,
       hits: String(limit),
     })
+    if (affiliateId !== '') url.searchParams.set('affiliateId', affiliateId)
 
     const response = await doFetch(url.toString(), {
       headers: rakutenHeaders(credentials.siteUrl),
       signal: createSignal(timeoutMs),
+    }).catch(() => {
+      throw new Error('楽天ブックスの書名検索に接続できませんでした')
     })
     if (!response.ok) {
       throw new Error(`書名で探せませんでした: 楽天が ${response.status} を返しました`)
     }
 
-    return rakutenItems(await response.json())
-      .map(fromRakutenItem)
-      .filter((book): book is Book => book !== null)
-      .slice(0, limit)
+    const body: unknown = await response.json().catch(() => {
+      throw new Error('楽天ブックスの書名検索の応答を読み取れませんでした')
+    })
+    const books: TitleSearchBook[] = []
+    for (const item of rakutenItems(body)) {
+      const book = fromRakutenItem(item)
+      if (book === null) continue
+      const product = rakutenBookProduct(item, affiliateId)
+      if (product !== null) books.push({ ...book, ...product })
+    }
+    return books.slice(0, limit)
   }
 }
 
 /**
- * 前から順に試して、最初に候補を出した相手の結果を使う。
- *
- * 混ぜない。並び順の質が相手によって違うので、つなぐと後ろ半分が
- * 関係のない本で埋まる。国会図書館サーチは五十音順に返してくるため、
- * 該当の多い書名では特にそうなる。
- *
- * 空振りしたときだけ次へ降りるので、楽天が答える限り国会図書館サーチには
- * 触らない。あちらは初めて見るクエリだと数秒かかるので、待たせずに済む。
- *
- * 落ちた相手は飛ばし、全部落ちたときだけ例外にする。相手の不調を
- * 「その本は無い」と伝えると、利用者は探すのをやめてしまう。
+ * 最初の検索で候補が得られたら、その並び順のまま返す。
+ * 空振りや失敗なら、次の検索の結果またはエラーを返す。
  */
-export function chainSearches(...searches: readonly TitleSearch[]): TitleSearch {
+export function chainSearches(primary: TitleSearch, fallback: TitleSearch): TitleSearch {
   return async (title) => {
-    const failures: unknown[] = []
-
-    for (const search of searches) {
-      try {
-        const books = await search(title)
-        if (books.length > 0) return books
-      } catch (cause) {
-        // 飛ばした理由は必ず残す。黙って次へ降りると、相手の不調が
-        // 「候補が少ない」としてしか現れず、気づけない
-        console.warn(`書名の照会をひとつ飛ばしました: ${cause}`)
-        failures.push(cause)
-      }
+    try {
+      const books = await primary(title)
+      if (books.length > 0) return books
+    } catch (cause) {
+      console.warn(`書名の照会をひとつ飛ばしました: ${cause}`)
     }
-
-    if (failures.length > 0 && failures.length === searches.length) throw failures[0]
-    return []
+    return fallback(title)
   }
 }

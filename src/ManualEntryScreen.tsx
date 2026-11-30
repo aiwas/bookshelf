@@ -1,9 +1,9 @@
 import { For, Show, createMemo, createSignal } from 'solid-js'
-import { FiCheck, FiSearch } from 'solid-icons/fi'
+import { FiCheck, FiExternalLink, FiSearch } from 'solid-icons/fi'
+import BookDataCredits from './BookDataCredits.tsx'
 import { searchDeps } from './lib/api.ts'
-import type { Book } from './lib/book.ts'
 import { checkIsbnInput } from './lib/isbnInput.ts'
-import type { SearchDeps } from './lib/search.ts'
+import type { SearchDeps, TitleSearchBook } from './lib/search.ts'
 import { toSearchQuery } from './lib/search.ts'
 import { coverTint } from './lib/shelfView.ts'
 import { getSupabase } from './lib/supabase.ts'
@@ -38,7 +38,7 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
   const check = createMemo(() => checkIsbnInput(raw()))
 
   const [title, setTitle] = createSignal('')
-  const [hits, setHits] = createSignal<Book[]>([])
+  const [hits, setHits] = createSignal<TitleSearchBook[]>([])
   const [phase, setPhase] = createSignal<Phase>('idle')
   const canSearch = createMemo(() => toSearchQuery(title()) !== null)
 
@@ -189,11 +189,17 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
         <ul class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
           <For each={hits()}>
             {(book) => (
-              <li>
+              <li
+                class="flex items-center rounded-[10px] border"
+                classList={{
+                  'border-border bg-surface': check().isbn13 !== book.isbn13,
+                  'border-accent bg-accent-weak': check().isbn13 === book.isbn13,
+                }}
+              >
                 {/* 選んだ1件は、ISBN 欄に入ったことを押した場所のほうでも示す */}
                 <button
                   type="button"
-                  class="flex w-full cursor-pointer items-center gap-3.5 rounded-[10px] border border-border bg-surface p-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent-weak"
+                  class="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 rounded-[10px] p-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   aria-pressed={check().isbn13 === book.isbn13}
                   onClick={() => setRaw(book.isbn13)}
                 >
@@ -215,7 +221,12 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
                       }
                     >
                       {(url) => (
-                        <img class="h-full w-full object-cover" src={url()} alt="" loading="lazy" />
+                        <img
+                          class="h-full w-full object-contain"
+                          src={url()}
+                          alt=""
+                          loading="lazy"
+                        />
                       )}
                     </Show>
                   </span>
@@ -229,10 +240,32 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
                     </span>
                   </span>
                 </button>
+                <Show when={book.purchaseUrl}>
+                  {(url) => (
+                    <a
+                      class="mr-3.5 inline-flex min-h-11 flex-none items-center gap-1 text-[11px] text-accent underline"
+                      href={url()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${book.title}を楽天ブックスで見る`}
+                    >
+                      楽天で見る
+                      <FiExternalLink size={12} stroke-width={1.6} />
+                    </a>
+                  )}
+                </Show>
               </li>
             )}
           </For>
         </ul>
+        <Show when={hits().length > 0}>
+          <p class="py-2 text-[11px] text-muted">
+            <BookDataCredits
+              ndl={hits().some((book) => book.source === 'ndl')}
+              rakuten={hits().some((book) => Boolean(book.purchaseUrl))}
+            />
+          </p>
+        </Show>
 
         {/* 左右の余白は form のぶんを打ち消して、他の画面のフッタと幅を揃える */}
         <footer class="mt-auto -mx-4 flex flex-none gap-2 border-t border-border px-4 pt-3 pb-[calc(24px+env(safe-area-inset-bottom))]">

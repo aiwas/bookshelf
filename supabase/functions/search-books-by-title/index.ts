@@ -1,27 +1,48 @@
 // 書名から候補を挙げる。
 //
-// ISBN を持たない本や、そもそもバーコードが読めない本のための入口。
+// ISBN が手元にない本や、そもそもバーコードが読めない本のための入口。
 // resolve-book-by-isbn と違って何も保存しない。ここで選ばれた1冊が ISBN として
 // resolve-book-by-isbn に渡り、そちらが書誌を貯める。
 //
 // ./lib は ../../../src/lib へのシンボリックリンク。ブラウザ側と同じコードを
 // そのまま動かす（相対importに拡張子が付いているのはこのため）。
-import { ndlTitleSearch, toSearchQuery } from './lib/search.ts'
+import { matchesRakutenSite } from './lib/cover.ts'
+import {
+  chainSearches,
+  NdlTitleSearchHttpError,
+  ndlTitleSearch,
+  rakutenTitleSearch,
+  toSearchQuery,
+} from './lib/search.ts'
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Expose-Headers': 'Retry-After',
+  Vary: 'Origin',
 }
 
-function json(body: unknown, status = 200): Response {
+function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', ...headers },
   })
 }
 
-const search = ndlTitleSearch({ timeoutMs: 8000 })
+// NDL はキャッシュにない検索の応答に時間がかかるため、既定の20秒まで待つ。
+const searchNdl = ndlTitleSearch()
+
+const siteUrl = Deno.env.get('RAKUTEN_SITE_URL') ?? ''
+const searchRakuten = rakutenTitleSearch(
+  {
+    applicationId: Deno.env.get('RAKUTEN_APP_ID') ?? '',
+    accessKey: Deno.env.get('RAKUTEN_ACCESS_KEY') ?? '',
+    siteUrl,
+  },
+  { affiliateId: Deno.env.get('RAKUTEN_AFFILIATE_ID') },
+)
+const searchPublicSite = chainSearches(searchRakuten, searchNdl)
 
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS })
@@ -42,8 +63,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (query === null) return json({ error: '書名を入力してください' }, 400)
 
   try {
+    const search = matchesRakutenSite(req.headers.get('Origin'), siteUrl)
+      ? searchPublicSite
+      : searchNdl
     return json({ books: await search(query), query })
   } catch (cause) {
-    return json({ error: String(cause), query }, 502)
+    const error = String(cause)
+    console.warn('NDLの書名検索に失敗しました', error)
+    if (cause instanceof NdlTitleSearchHttpError && cause.status === 429) {
+      const headers: Record<string, string> = { 'Cache-Control': 'no-store' }
+      if (cause.retryAfter !== null) headers['Retry-After'] = cause.retryAfter
+      return json({ error, query }, 429, headers)
+    }
+
+    const timedOut = cause instanceof DOMException && cause.name === 'TimeoutError'
+    return json({ error, query }, timedOut ? 504 : 502)
   }
 })

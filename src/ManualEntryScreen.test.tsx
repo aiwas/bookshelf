@@ -1,9 +1,9 @@
-import { render, screen } from '@solidjs/testing-library'
+import { render, screen, within } from '@solidjs/testing-library'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import ManualEntryScreen from './ManualEntryScreen.tsx'
 import type { Book } from './lib/book.ts'
-import type { SearchDeps } from './lib/search.ts'
+import type { SearchDeps, TitleSearchBook } from './lib/search.ts'
 
 const noop = () => {}
 
@@ -17,7 +17,7 @@ const SQL: Book = {
   source: 'ndl',
 }
 
-function found(...books: Book[]): SearchDeps {
+function found(...books: TitleSearchBook[]): SearchDeps {
   return { search: async () => books }
 }
 
@@ -95,6 +95,30 @@ describe('ManualEntryScreen', () => {
 
       expect(await screen.findByText('1件見つかりました')).toBeInTheDocument()
       expect(screen.getByText('オライリー・ジャパン · 2013')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: '国立国会図書館サーチ' })).toBeInTheDocument()
+    })
+
+    it('楽天の書影と購入リンクを候補に添える', async () => {
+      const coverUrl = 'https://image.books.rakuten.co.jp/cover.jpg'
+      const purchaseUrl = 'https://books.rakuten.co.jp/rb/123/'
+      render(() => (
+        <ManualEntryScreen
+          onSubmit={noop}
+          onBack={noop}
+          deps={found({ ...SQL, source: 'rakuten', coverUrl, purchaseUrl })}
+        />
+      ))
+      await userEvent.type(screen.getByLabelText('書名で探す'), 'SQL{Enter}')
+
+      const result = await screen.findByRole('button', { name: /SQLアンチパターン/ })
+      expect(within(result).getByAltText('')).toHaveAttribute('src', coverUrl)
+      expect(
+        screen.getByRole('link', { name: 'SQLアンチパターンを楽天ブックスで見る' }),
+      ).toHaveAttribute('href', purchaseUrl)
+      expect(
+        screen.getByRole('link', { name: 'Supported by Rakuten Developers' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: '国立国会図書館サーチ' })).not.toBeInTheDocument()
     })
 
     it('候補を選ぶと ISBN 欄が埋まり、そのまま追加できる', async () => {

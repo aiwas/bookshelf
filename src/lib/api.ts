@@ -1,5 +1,5 @@
 import type { Client } from './supabase.ts'
-import type { Book } from './book.ts'
+import { isRakutenPurchaseUrl } from './cover.ts'
 import type { UpdateDeps } from './edit.ts'
 import type { Library, LibraryStorage } from './library.ts'
 import {
@@ -9,7 +9,7 @@ import {
   toLibraries,
   writeActiveLibraryId,
 } from './library.ts'
-import type { SearchDeps } from './search.ts'
+import type { SearchDeps, TitleSearchBook } from './search.ts'
 import { showRakutenProducts } from './env.ts'
 import type { AddDeps, ListDeps, ResolveDeps, ShelfBookRow } from './shelf.ts'
 import { toResolvedBook } from './shelf.ts'
@@ -168,12 +168,16 @@ export function resolveDeps(
 export function searchDeps(client: Client): SearchDeps {
   return {
     search: async (title) => {
-      const { data, error } = await client.functions.invoke<{ books: Book[] }>(
+      const { data, error } = await client.functions.invoke<{ books: TitleSearchBook[] }>(
         'search-books-by-title',
         { body: { title } },
       )
       if (error !== null) throw new Error(`書名で探せませんでした: ${error.message}`)
-      return data?.books ?? []
+      return (data?.books ?? []).flatMap((book) => {
+        if (showRakutenProducts && isRakutenPurchaseUrl(book.purchaseUrl ?? null)) return [book]
+        if (book.source === 'rakuten') return []
+        return [{ ...book, coverUrl: null, purchaseUrl: null }]
+      })
     },
   }
 }
