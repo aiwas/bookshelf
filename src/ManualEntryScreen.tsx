@@ -62,23 +62,16 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
 
   const deps = () => props.deps ?? supabaseSearchDeps()
 
-  // 遅い応答が後から届いても、新しい検索の結果を上書きしないようにする。
-  // 国会図書館サーチは初めて見るクエリだけ数秒かかることがある
-  let latest = 0
-
   async function search() {
-    if (!canSearch()) return
+    if (!canSearch() || phase() === 'searching') return
 
-    const mine = ++latest
     setPhase('searching')
     setHits([])
     try {
       const found = await deps().search(title())
-      if (mine !== latest) return
       setHits(found)
       setPhase('done')
     } catch (cause) {
-      if (mine !== latest) return
       console.warn(cause)
       setPhase('failed')
     }
@@ -98,7 +91,7 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
   function onTitleKey(event: KeyboardEvent) {
     if (event.key !== 'Enter') return
     event.preventDefault()
-    void search()
+    if (!event.repeat) void search()
   }
 
   return (

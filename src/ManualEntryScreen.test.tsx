@@ -1,4 +1,4 @@
-import { render, screen, within } from '@solidjs/testing-library'
+import { fireEvent, render, screen, within } from '@solidjs/testing-library'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import ManualEntryScreen from './ManualEntryScreen.tsx'
@@ -192,6 +192,28 @@ describe('ManualEntryScreen', () => {
 
       expect(search).toHaveBeenCalledWith('SQL')
       expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('処理中のEnter連打や押しっぱなしで検索を重ねない', async () => {
+      let finish = () => {}
+      const pending = new Promise<Book[]>((resolve) => {
+        finish = () => resolve([SQL])
+      })
+      const search = vi.fn(async () => [SQL]).mockReturnValueOnce(pending)
+      render(() => <ManualEntryScreen onSubmit={noop} onBack={noop} deps={{ search }} />)
+
+      const input = screen.getByLabelText('書名で探す')
+      await userEvent.type(input, 'SQL{Enter}')
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(search).toHaveBeenCalledTimes(1)
+
+      finish()
+      await screen.findByText('1件見つかりました')
+      fireEvent.keyDown(input, { key: 'Enter', repeat: true })
+      expect(search).toHaveBeenCalledTimes(1)
+
+      await userEvent.click(screen.getByRole('button', { name: '探す' }))
+      expect(search).toHaveBeenCalledTimes(2)
     })
 
     it('1件も無ければそう伝える', async () => {
