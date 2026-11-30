@@ -213,26 +213,19 @@ ISBN から1冊を引くのと、書名から候補を並べるのは別物と�
 流用すると1と2が崩れて、押せるのに保存できない画面ができる。公開の詳細が
 要るなら、読み取り専用の画面を別に作る。
 
-### 本番の閲覧制限
+### 本番公開とプレビューの閲覧制限
 
-しばらくのあいだ、本番のサイト全体を Basic 認証で閉じてある。ルートの
-`middleware.ts` が全リクエストの手前で検める。
+Production はトップページと公開本棚の `/s/:token` を含めて公開する。
+`middleware.ts` は `VERCEL_ENV=production` のときにリクエストを通す。
+Vercel のプロジェクト設定ではシステム環境変数の自動公開を有効にする。
 
-- Vercel 組み込みの Password Protection は**有料プラン限定**で、この
-  プロジェクトは hobby なので使えない。Vercel Authentication のほうは
-  既に有効だが、対象が `all_except_custom_domains` でカスタムドメインだけ
-  素通しになっている。そこを埋めるのが middleware
-- 合言葉は `BASIC_AUTH_USER` と `BASIC_AUTH_PASSWORD`。**置かれていなければ
-  503 で閉じる。** 開ける側に倒すと、環境変数を入れ忘れたデプロイがそのまま
-  公開になる
-- **例外は作っていない。** 公開ページの `/s/:token` もここで止まるので、
-  リンクを渡した相手は開けない。見せて確かめるなら、そこだけ通す分岐を
-  足すこと
+- Preview など Production 以外は Basic 認証で保護する。`VERCEL_ENV` が
+  未設定の場合も認証を求める。`BASIC_AUTH_USER` または
+  `BASIC_AUTH_PASSWORD` が欠けている場合は 503 を返す
 - 守れるのはこのサイトだけ。**Supabase の入口はここを通らない。**
   `search-books-by-title` と `read-shelf-by-token` は `--no-verify-jwt` で
   出してあり、Supabase の URL に直接届く。蔵書を守っているのは RLS のほう
-- 検める処理は `src/lib/basicAuth.ts` に切ってあり、Vitest で見ている。
-  `middleware.ts` 自体は環境変数を読んで渡すだけ
+- Vitest では環境ごとのリクエストの扱いと、認証ヘッダの検証を確認する
 
 ### スタイル
 

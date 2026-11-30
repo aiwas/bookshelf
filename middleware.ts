@@ -1,14 +1,6 @@
 /**
- * サイト全体を Basic 認証で閉じる。
- *
- * しばらくのあいだ自分以外に見せないための門。Vercel 組み込みの
- * Password Protection は有料プランでしか使えず、このプロジェクトは hobby
- * なので、Routing Middleware で自前で塞ぐ。Next.js でなくても、ルートに
- * この名前で置けば全リクエストの手前で動く。
- *
- * 例外は作っていない。公開ページの /s/:token もここで止まるので、リンクを
- * 渡した相手は開けない。見せて確かめたくなったら、matcher か中の分岐で
- * そこだけ通すこと。
+ * Vercel の Production ではサイト全体を公開する。
+ * Preview など、Production 以外のアクセスには Basic 認証を求める。
  *
  * 守れるのはこのサイトだけで、Supabase の入口はここを通らない。
  * search-books-by-title と read-shelf-by-token は --no-verify-jwt で
@@ -40,6 +32,8 @@ const REALM = 'Basic realm="bookshelf", charset="UTF-8"'
 const DENY = { 'WWW-Authenticate': REALM, 'Cache-Control': 'no-store' }
 
 export default function middleware(request: Request): Response {
+  if (process.env.VERCEL_ENV === 'production') return next()
+
   const user = process.env.BASIC_AUTH_USER ?? ''
   const password = process.env.BASIC_AUTH_PASSWORD ?? ''
 

@@ -1,14 +1,8 @@
 /**
  * Basic 認証の Authorization ヘッダを検める。
  *
- * 本番のサイトを、しばらくのあいだ自分以外に見せないための門。
- * Vercel 組み込みの Password Protection は有料プランでしか使えないので、
- * ルートの middleware.ts から呼んで自前で塞ぐ。
- *
- * 断っておくと、これは覗き見を止める門であって、まともなアクセス制御では
- * ない。合言葉は毎回そのまま送られるし、試行の回数も数えていない。
- * Supabase 側の入口はここを通らないので、蔵書を守っているのは今までどおり
- * RLS のほう。
+ * middleware.ts が Production 以外のリクエストに対して呼び出す。
+ * Supabase では RLS が蔵書へのアクセスを制御する。
  */
 
 export interface BasicCredentials {
@@ -52,10 +46,7 @@ export function readBasicCredentials(header: string | null): BasicCredentials | 
  * 空の user か password は、合っていても通さない。環境変数を空のまま
  * 置いたときに、空の合言葉で素通りする門ができるのを防ぐ。
  */
-export function matchesBasicAuth(
-  header: string | null,
-  expected: BasicCredentials,
-): boolean {
+export function matchesBasicAuth(header: string | null, expected: BasicCredentials): boolean {
   if (expected.user === '' || expected.password === '') return false
 
   const given = readBasicCredentials(header)
