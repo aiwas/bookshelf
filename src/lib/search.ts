@@ -157,18 +157,27 @@ export function rakutenTitleSearch(
   }
 }
 
+export type TitleSearchFallbackReason = 'no_results' | 'error'
+
 /**
  * 最初の検索で候補が得られたら、その並び順のまま返す。
  * 空振りや失敗なら、次の検索の結果またはエラーを返す。
  */
-export function chainSearches(primary: TitleSearch, fallback: TitleSearch): TitleSearch {
+export function chainSearches(
+  primary: TitleSearch,
+  fallback: TitleSearch,
+  onFallback?: (reason: TitleSearchFallbackReason) => void,
+): TitleSearch {
   return async (title) => {
+    let reason: TitleSearchFallbackReason = 'no_results'
     try {
       const books = await primary(title)
       if (books.length > 0) return books
     } catch (cause) {
+      reason = 'error'
       console.warn(`書名の照会をひとつ飛ばしました: ${cause}`)
     }
+    onFallback?.(reason)
     return fallback(title)
   }
 }

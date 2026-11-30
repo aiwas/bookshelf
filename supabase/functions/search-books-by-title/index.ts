@@ -7,6 +7,8 @@
 // ./lib は ../../../src/lib へのシンボリックリンク。ブラウザ側と同じコードを
 // そのまま動かす（相対importに拡張子が付いているのはこのため）。
 import { matchesRakutenSite } from './lib/cover.ts'
+import { hasRakutenCredentials } from './lib/rakuten.ts'
+import type { TitleSearchFallbackReason } from './lib/search.ts'
 import {
   chainSearches,
   NdlTitleSearchHttpError,
@@ -34,15 +36,20 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
 const searchNdl = ndlTitleSearch()
 
 const siteUrl = Deno.env.get('RAKUTEN_SITE_URL') ?? ''
-const searchRakuten = rakutenTitleSearch(
-  {
-    applicationId: Deno.env.get('RAKUTEN_APP_ID') ?? '',
-    accessKey: Deno.env.get('RAKUTEN_ACCESS_KEY') ?? '',
-    siteUrl,
-  },
-  { affiliateId: Deno.env.get('RAKUTEN_AFFILIATE_ID') },
-)
-const searchPublicSite = chainSearches(searchRakuten, searchNdl)
+const rakutenCredentials = {
+  applicationId: Deno.env.get('RAKUTEN_APP_ID') ?? '',
+  accessKey: Deno.env.get('RAKUTEN_ACCESS_KEY') ?? '',
+  siteUrl,
+}
+const rakutenConfigured = hasRakutenCredentials(rakutenCredentials)
+const searchRakuten = rakutenTitleSearch(rakutenCredentials, {
+  affiliateId: Deno.env.get('RAKUTEN_AFFILIATE_ID'),
+})
+
+type NdlSearchReason =
+  | `rakuten_${TitleSearchFallbackReason}`
+  | 'unregistered_origin'
+  | 'rakuten_unconfigured'
 
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS })
@@ -63,10 +70,29 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (query === null) return json({ error: '書名を入力してください' }, 400)
 
   try {
-    const search = matchesRakutenSite(req.headers.get('Origin'), siteUrl)
-      ? searchPublicSite
-      : searchNdl
-    return json({ books: await search(query), query })
+    let ndlReason: NdlSearchReason | undefined
+    if (!matchesRakutenSite(req.headers.get('Origin'), siteUrl)) {
+      ndlReason = 'unregistered_origin'
+    } else if (!rakutenConfigured) {
+      ndlReason = 'rakuten_unconfigured'
+    }
+
+    const search = ndlReason
+      ? searchNdl
+      : chainSearches(searchRakuten, searchNdl, (reason) => {
+          ndlReason = `rakuten_${reason}`
+        })
+    const books = await search(query)
+    console.log(
+      JSON.stringify({
+        event: 'title_search_result',
+        provider: ndlReason ? 'ndl' : 'rakuten',
+        result_count: books.length,
+        cover_count: books.filter((book) => book.coverUrl !== null).length,
+        ndl_reason: ndlReason,
+      }),
+    )
+    return json({ books, query })
   } catch (cause) {
     const error = String(cause)
     console.warn('NDLの書名検索に失敗しました', error)

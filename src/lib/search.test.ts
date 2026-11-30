@@ -210,26 +210,37 @@ describe('chainSearches', () => {
   it('最初に候補を出した相手の結果をそのまま使う', async () => {
     // 混ぜない。並び順の質が相手によって違うので、つなぐと後ろが荒れる
     const second = vi.fn(async () => [book('9784167158057')])
-    const chained = chainSearches(async () => [book('9784101010014')], second)
+    const onFallback = vi.fn()
+    const chained = chainSearches(async () => [book('9784101010014')], second, onFallback)
 
     expect((await chained('猫')).map((found) => found.isbn13)).toEqual(['9784101010014'])
     expect(second).not.toHaveBeenCalled()
+    expect(onFallback).not.toHaveBeenCalled()
   })
 
   it('空振りしたら次へ降りる', async () => {
+    const onFallback = vi.fn()
     const chained = chainSearches(
       async () => [],
       async () => [book('9784167158057')],
+      onFallback,
     )
     expect((await chained('猫')).map((found) => found.isbn13)).toEqual(['9784167158057'])
+    expect(onFallback).toHaveBeenCalledExactlyOnceWith('no_results')
   })
 
   it('落ちた相手は飛ばす。ただし黙っては飛ばさない', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const chained = chainSearches(fails('楽天が落ちた'), async () => [book('9784167158057')])
+    const onFallback = vi.fn()
+    const chained = chainSearches(
+      fails('楽天が落ちた'),
+      async () => [book('9784167158057')],
+      onFallback,
+    )
 
     expect((await chained('猫')).map((found) => found.isbn13)).toEqual(['9784167158057'])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('楽天が落ちた'))
+    expect(onFallback).toHaveBeenCalledExactlyOnceWith('error')
     warn.mockRestore()
   })
 
