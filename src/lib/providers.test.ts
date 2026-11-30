@@ -38,7 +38,7 @@ describe('ndlProvider', () => {
     const book = await ndlProvider.lookup(ISBN, ctx)
 
     expect(ctx.fetch).toHaveBeenCalledWith(
-      `https://ndlsearch.ndl.go.jp/api/opensearch?isbn=${ISBN}`,
+      `https://ndlsearch.ndl.go.jp/api/opensearch?isbn=${ISBN}&dpid=iss-ndl-opac+iss-ndl-opac-inprocess`,
       { signal: ctx.signal },
     )
     expect(book?.isbn13).toBe(ISBN)
@@ -52,50 +52,15 @@ describe('ndlProvider', () => {
 })
 
 describe('DEFAULT_PROVIDERS', () => {
-  it('openBD を先に、国会図書館サーチを後に試す', () => {
-    expect(DEFAULT_PROVIDERS.map((p) => p.name)).toEqual(['openbd', 'ndl'])
-  })
-
-  it('openBD が未収録でも国会図書館サーチが拾う', async () => {
-    const fetchByUrl = vi.fn(async (url: string) =>
-      url.includes('openbd') ? new Response('[null]') : new Response(ndlXml),
-    )
-
+  it('書誌は国会図書館サーチだけに問い合わせる', async () => {
+    const fetch = vi.fn(async () => new Response(ndlXml))
     const result = await createBookResolver({
       providers: DEFAULT_PROVIDERS,
-      fetch: fetchByUrl,
-    }).resolve(ISBN)
-
-    expect(result.book?.source).toBe('ndl')
-    expect(result.attempts).toEqual([
-      { provider: 'openbd', outcome: 'not-found' },
-      { provider: 'ndl', outcome: 'found' },
-    ])
-  })
-
-  it('openBD が落ちていても国会図書館サーチで完走する', async () => {
-    const fetchByUrl = vi.fn(async (url: string) =>
-      url.includes('openbd')
-        ? new Response('', { status: 503, statusText: 'Service Unavailable' })
-        : new Response(ndlXml),
-    )
-
-    const result = await createBookResolver({
-      providers: DEFAULT_PROVIDERS,
-      fetch: fetchByUrl,
-    }).resolve(ISBN)
-
-    expect(result.book?.isbn13).toBe(ISBN)
-    expect(result.attempts[0].outcome).toBe('error')
-  })
-
-  it('プロバイダを1つ抜いても動く', async () => {
-    const result = await createBookResolver({
-      providers: DEFAULT_PROVIDERS.filter((p) => p.name !== 'openbd'),
-      fetch: vi.fn(async () => new Response(ndlXml)),
+      fetch,
     }).resolve(ISBN)
 
     expect(result.attempts.map((a) => a.provider)).toEqual(['ndl'])
     expect(result.book?.isbn13).toBe(ISBN)
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 })

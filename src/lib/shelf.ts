@@ -1,3 +1,5 @@
+import { hasFreshRakutenLookup, visibleRakutenProduct } from './cover.ts'
+
 /** Edge Function が返す books の行を、画面で使う形にしたもの */
 export interface ResolvedBook {
   id: string
@@ -8,6 +10,7 @@ export interface ResolvedBook {
   publishedYear: number | null
   coverUrl: string | null
   purchaseUrl: string | null
+  rakutenChecked?: boolean
 }
 
 /** items.status。マイグレーションの check 制約と対で維持する */
@@ -36,6 +39,7 @@ export interface ShelfBookRow {
   published_year: number | null
   cover_url: string | null
   purchase_url: string | null
+  rakuten_fetched_at?: string | null
 }
 
 export interface ShelfRow {
@@ -51,6 +55,22 @@ export interface ShelfRow {
 
 export interface ListDeps {
   list: () => Promise<ShelfRow[]>
+  showRakutenProducts?: boolean
+}
+
+export function toResolvedBook(row: ShelfBookRow, showRakutenProducts: boolean): ResolvedBook {
+  const product = showRakutenProducts ? visibleRakutenProduct(row) : null
+  return {
+    id: row.id,
+    isbn13: row.isbn13,
+    title: row.title,
+    authors: row.authors,
+    publisher: row.publisher,
+    publishedYear: row.published_year,
+    coverUrl: product?.coverUrl ?? null,
+    purchaseUrl: product?.purchaseUrl ?? null,
+    rakutenChecked: showRakutenProducts && hasFreshRakutenLookup(row),
+  }
 }
 
 function toStatus(value: string): ShelfStatus {
@@ -82,16 +102,7 @@ export async function listShelf(deps: ListDeps): Promise<ShelfEntry[]> {
       rating: row.rating,
       location: row.location,
       tags: row.tags,
-      book: {
-        id: row.books.id,
-        isbn13: row.books.isbn13,
-        title: row.books.title,
-        authors: row.books.authors,
-        publisher: row.books.publisher,
-        publishedYear: row.books.published_year,
-        coverUrl: row.books.cover_url,
-        purchaseUrl: row.books.purchase_url,
-      },
+      book: toResolvedBook(row.books, deps.showRakutenProducts === true),
     })
   }
 

@@ -9,11 +9,11 @@
 import { createClient } from '@supabase/supabase-js'
 
 import type { Book } from './lib/book.ts'
-import { rakutenCoverSource } from './lib/cover.ts'
+import type { RakutenBookProduct } from './lib/cover.ts'
+import { hasFreshRakutenLookup, matchesRakutenSite, rakutenProductSource } from './lib/cover.ts'
 import type { Database } from './lib/database.types.ts'
 import { toIsbn13 } from './lib/isbn.ts'
 import { DEFAULT_PROVIDERS } from './lib/providers.ts'
-import { findPurchaseUrl } from './lib/purchase.ts'
 import { createBookResolver } from './lib/resolver.ts'
 
 const CORS_HEADERS: Record<string, string> = {
@@ -39,15 +39,30 @@ const admin = createClient<Database>(
 
 const resolver = createBookResolver({ providers: DEFAULT_PROVIDERS })
 
-// 書影の供給元。アプリIDが設定されていなければ何も引かない（その場合は
-// openBD が書誌に添えてきた書影だけが残る）
-const coverSource = rakutenCoverSource({
-  applicationId: Deno.env.get('RAKUTEN_APP_ID') ?? '',
-  accessKey: Deno.env.get('RAKUTEN_ACCESS_KEY') ?? '',
-  // 楽天のアプリに「許可するWebサイト」として届け出たURL。値が変わったら
-  // ここを直さないと 403 で弾かれるので、コードに埋めずに設定で持つ
-  siteUrl: Deno.env.get('RAKUTEN_SITE_URL') ?? '',
-})
+const siteUrl = Deno.env.get('RAKUTEN_SITE_URL') ?? ''
+const lookupProduct = rakutenProductSource(
+  {
+    applicationId: Deno.env.get('RAKUTEN_APP_ID') ?? '',
+    accessKey: Deno.env.get('RAKUTEN_ACCESS_KEY') ?? '',
+    siteUrl,
+  },
+  Deno.env.get('RAKUTEN_AFFILIATE_ID') ?? '',
+)
+
+type BookRow = Database['public']['Tables']['books']['Row']
+
+function productColumns(product: RakutenBookProduct | null | undefined) {
+  return {
+    cover_url: product?.coverUrl ?? null,
+    purchase_url: product?.purchaseUrl ?? null,
+    rakuten_fetched_at: product === undefined ? null : new Date().toISOString(),
+  }
+}
+
+function bookForResponse(row: BookRow | null, showProduct: boolean) {
+  if (row === null || (showProduct && hasFreshRakutenLookup(row))) return row
+  return { ...row, ...productColumns(undefined) }
+}
 
 /** 既定の1件として扱うのは isbn_version = 1 の行 */
 async function findCached(isbn13: string) {
@@ -61,28 +76,30 @@ async function findCached(isbn13: string) {
 }
 
 /**
- * 書影を埋め直す。
- *
- * 書影は後から出てくることがある（刊行直後は無い、供給元が入れ替わる）。
- * すでに貯めてある行でも空なら引き直して、取れたら書き戻す。
- * 取れなくても静かに元の行を返す。
+ * 商品情報の初回取得・更新。2本のURLと取得日時は1回の UPDATE で書き換える。
  */
-async function fillCover(row: { id: string; isbn13: string | null; cover_url: string | null }) {
-  if (row.cover_url !== null || row.isbn13 === null) return row
+async function refreshProduct(row: BookRow): Promise<BookRow> {
+  if (row.isbn13 === null || hasFreshRakutenLookup(row)) return row
 
-  const coverUrl = await coverSource(row.isbn13, fetch)
-  if (coverUrl === null) return row
+  const product = await lookupProduct(row.isbn13, fetch)
+  if (product === undefined) return row
 
-  const { data } = await admin
-    .from('books')
-    .update({ cover_url: coverUrl })
-    .eq('id', row.id)
+  const update = admin.from('books').update(productColumns(product)).eq('id', row.id)
+  const { data, error } = await (
+    row.rakuten_fetched_at === null
+      ? update.is('rakuten_fetched_at', null)
+      : update.eq('rakuten_fetched_at', row.rakuten_fetched_at)
+  )
     .select('*')
-    .single()
-  return data ?? row
+    .maybeSingle()
+  if (error !== null) {
+    console.warn(`楽天の商品情報を保存できませんでした: ${error.code}`)
+    return row
+  }
+  return data ?? (await findCached(row.isbn13)) ?? row
 }
 
-async function save(book: Book, purchaseUrl: string | null, coverUrl: string | null) {
+async function save(book: Book, product: RakutenBookProduct | null | undefined) {
   const { data, error } = await admin
     .from('books')
     .insert({
@@ -92,8 +109,7 @@ async function save(book: Book, purchaseUrl: string | null, coverUrl: string | n
       authors: book.authors,
       publisher: book.publisher,
       published_year: book.publishedYear,
-      cover_url: coverUrl,
-      purchase_url: purchaseUrl,
+      ...productColumns(product),
       source: book.source,
     })
     .select('*')
@@ -129,26 +145,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   try {
+    const showProduct = matchesRakutenSite(req.headers.get('Origin'), siteUrl)
     const cached = await findCached(isbn13)
     if (cached !== null) {
-      return json({ book: await fillCover(cached), cached: true, attempts: [] })
+      const row = showProduct ? await refreshProduct(cached) : cached
+      return json({ book: bookForResponse(row, showProduct), cached: true, attempts: [] })
     }
 
     const { book, attempts } = await resolver.resolve(isbn13)
     if (book === null) {
-      // どこにも無い本。手入力で登録してもらう
-      return json({ book: null, cached: false, attempts }, 404)
+      const status = attempts.some((attempt) => attempt.outcome === 'error') ? 502 : 404
+      return json({ book: null, cached: false, attempts }, status)
     }
 
-    // 取扱の確認と書影の取得は互いに関係がないので並べて投げる。
-    // 書誌に書影が添えられていた場合はそれを優先し、問い合わせない
-    const [purchaseUrl, coverUrl] = await Promise.all([
-      findPurchaseUrl(isbn13, fetch),
-      book.coverUrl !== null ? Promise.resolve(book.coverUrl) : coverSource(isbn13, fetch),
-    ])
-    const saved = await save(book, purchaseUrl, coverUrl)
+    const product = showProduct ? await lookupProduct(isbn13, fetch) : undefined
+    const saved = await save(book, product)
 
-    return json({ book: saved, cached: false, attempts })
+    return json({ book: bookForResponse(saved, showProduct), cached: false, attempts })
   } catch (cause) {
     return json({ error: String(cause), isbn13 }, 502)
   }

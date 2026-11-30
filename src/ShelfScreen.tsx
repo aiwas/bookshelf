@@ -4,11 +4,13 @@ import {
   FiCamera,
   FiChevronDown,
   FiEdit3,
+  FiExternalLink,
   FiMoreHorizontal,
   FiPlus,
   FiSettings,
   FiX,
 } from 'solid-icons/fi'
+import BookDataCredits from './BookDataCredits.tsx'
 import NewLibraryForm from './NewLibraryForm.tsx'
 import { addLibrary, listDeps, listLibraries } from './lib/api.ts'
 import type { AccountState } from './lib/account.ts'
@@ -124,6 +126,20 @@ function BookCard(props: { entry: ShelfEntry; onOpen: (entry: ShelfEntry) => voi
           </Show>
         </div>
       </button>
+      <Show when={book().purchaseUrl}>
+        {(url) => (
+          <a
+            class="mt-1 inline-flex min-h-11 items-center gap-1 text-[11px] text-accent underline"
+            href={url()}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${book().title}を楽天ブックスで見る`}
+          >
+            楽天で見る
+            <FiExternalLink class="flex-none" size={12} stroke-width={1.6} />
+          </a>
+        )}
+      </Show>
     </li>
   )
 }
@@ -647,6 +663,9 @@ export default function ShelfScreen(props: ShelfScreenProps) {
                 {(item) => <BookCard entry={item} onOpen={props.onOpen} />}
               </For>
             </ul>
+            <p class="mt-4 text-[11px] text-muted">
+              <BookDataCredits rakuten={shown().some((entry) => entry.book.purchaseUrl !== null)} />
+            </p>
           </Show>
         </Show>
       </div>

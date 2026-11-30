@@ -157,7 +157,7 @@ describe('listShelf', () => {
         rating: null,
         location: null,
         tags: [],
-        book: { ...READABLE, purchaseUrl: null },
+        book: { ...READABLE, purchaseUrl: null, rakutenChecked: false },
       },
     ])
   })

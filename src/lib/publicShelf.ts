@@ -11,6 +11,8 @@
  * シンボリックリンクなので、同じコードが Deno でも動く。
  */
 
+import { visibleRakutenProduct } from './cover.ts'
+
 /** public_shelf_items の1行。ビューの列はどれも null を許す */
 export interface PublicShelfRow {
   added_at: string | null
@@ -22,6 +24,7 @@ export interface PublicShelfRow {
   published_year: number | null
   cover_url: string | null
   purchase_url: string | null
+  rakuten_fetched_at?: string | null
 }
 
 /** 公開ページに並ぶ1冊 */
@@ -91,13 +94,19 @@ export function isExpired(expiresAt: string | null, now: Date): boolean {
  * 本は added_at が揃うので、そこを書名で固定しないと読み込むたびに順番が
  * 変わる。
  */
-export function toPublicShelf(name: string, rows: readonly PublicShelfRow[]): PublicShelf {
+export function toPublicShelf(
+  name: string,
+  rows: readonly PublicShelfRow[],
+  showRakutenProducts = false,
+  now = Date.now(),
+): PublicShelf {
   const books: PublicBook[] = []
   for (const row of rows) {
     // ビューの列はどれも null を許す。id か書名か登録日が欠けた行は、
     // 並べても何も見せられない
     if (row.book_id === null || row.title === null || row.added_at === null) continue
 
+    const product = showRakutenProducts ? visibleRakutenProduct(row, now) : null
     books.push({
       id: row.book_id,
       isbn13: row.isbn13,
@@ -105,8 +114,8 @@ export function toPublicShelf(name: string, rows: readonly PublicShelfRow[]): Pu
       authors: row.authors ?? [],
       publisher: row.publisher,
       publishedYear: row.published_year,
-      coverUrl: row.cover_url,
-      purchaseUrl: row.purchase_url,
+      coverUrl: product?.coverUrl ?? null,
+      purchaseUrl: product?.purchaseUrl ?? null,
       addedAt: row.added_at,
     })
   }

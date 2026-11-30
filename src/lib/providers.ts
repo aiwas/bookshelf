@@ -1,5 +1,5 @@
 import { fromOpenBd } from './book.ts'
-import { fromNdlOpenSearch } from './ndl.ts'
+import { fromNdlOpenSearch, ndlOpenSearchUrl } from './ndl.ts'
 import type { BookProvider } from './resolver.ts'
 import { httpProvider } from './resolver.ts'
 
@@ -30,18 +30,15 @@ export const openBdProvider: BookProvider = httpProvider({
  *   実在する本・2回目    0.06秒（相手側のキャッシュに当たる）
  *   存在しないISBN・初回  12.8秒以上（曖昧検索へ落ちるため）
  *
- * openBD に無い本ほどここに頼ることになるので、既定の5秒では実在する本まで
- * 取りこぼしてフォールバックの意味が消える。20秒に引っかかるのは
- * 「どこにも無いISBN」がほとんどで、その場合は待っても結果は 404 で変わらない。
- * 待ち時間そのものを消すには解決を非同期に回す必要がある（PHASE 2）。
+ * 既定の5秒では実在する本まで取りこぼすため、20秒まで待つ。
  */
 export const ndlProvider: BookProvider = httpProvider({
   name: 'ndl',
-  url: (isbn13) => `https://ndlsearch.ndl.go.jp/api/opensearch?isbn=${isbn13}`,
+  url: (isbn13) => ndlOpenSearchUrl({ isbn: isbn13 }),
   // isbn= は完全一致フィルタではないため、探しているISBNを渡して照合させる
   parse: (body, isbn13) => fromNdlOpenSearch(body, isbn13),
   timeoutMs: 20000,
 })
 
 /** 前から順に試す。並び順がそのまま優先順位 */
-export const DEFAULT_PROVIDERS: readonly BookProvider[] = [openBdProvider, ndlProvider]
+export const DEFAULT_PROVIDERS: readonly BookProvider[] = [ndlProvider]

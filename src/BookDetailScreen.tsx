@@ -1,12 +1,14 @@
-import { For, Show, createSignal } from 'solid-js'
+import { For, Show, createSignal, onMount } from 'solid-js'
 import type { JSX } from 'solid-js'
 import { BsStarFill } from 'solid-icons/bs'
 import { FiExternalLink } from 'solid-icons/fi'
+import BookDataCredits from './BookDataCredits.tsx'
+import { resolveDeps, updateDeps } from './lib/api.ts'
 import type { ItemEdits } from './lib/edit.ts'
 import { editsOf, hasChanges, saveItem } from './lib/edit.ts'
-import { updateDeps } from './lib/api.ts'
+import { showRakutenProducts } from './lib/env.ts'
 import { SHELF_STATUSES } from './lib/shelf.ts'
-import type { ShelfEntry } from './lib/shelf.ts'
+import type { ResolvedBook, ShelfEntry } from './lib/shelf.ts'
 import {
   MAX_RATING,
   STATUS_LABELS,
@@ -19,11 +21,15 @@ import { getSupabase } from './lib/supabase.ts'
 
 export interface DetailDeps {
   save(itemId: string, edits: ItemEdits): Promise<void>
+  refreshProduct?(isbn13: string): Promise<ResolvedBook | null>
 }
 
 /** 本番の依存。Supabase を実際に叩く */
 export function supabaseDetailDeps(): DetailDeps {
   return {
+    refreshProduct: showRakutenProducts
+      ? (isbn13) => resolveDeps(getSupabase()).invoke(isbn13)
+      : undefined,
     save: async (itemId, edits) => {
       await saveItem(itemId, edits, updateDeps(getSupabase()))
     },
@@ -86,11 +92,25 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
   const [done, setDone] = createSignal(false)
   const [error, setError] = createSignal<string>()
   const [coverFailed, setCoverFailed] = createSignal(false)
+  const [refreshed, setRefreshed] = createSignal<Pick<ResolvedBook, 'coverUrl' | 'purchaseUrl'>>()
 
   const deps = () => props.deps ?? supabaseDetailDeps()
-  const book = () => props.entry.book
+  const book = () => ({ ...props.entry.book, ...refreshed() })
   const cover = () => (coverFailed() ? null : coverSourceFor(book()))
   const dirty = () => hasChanges(saved(), edits())
+
+  onMount(async () => {
+    const { id, isbn13, rakutenChecked } = props.entry.book
+    if (isbn13 === null || rakutenChecked) return
+    try {
+      const updated = await deps().refreshProduct?.(isbn13)
+      if (updated?.id === id) {
+        setRefreshed({ coverUrl: updated.coverUrl, purchaseUrl: updated.purchaseUrl })
+      }
+    } catch (cause) {
+      console.warn('楽天の商品情報を更新できませんでした', cause)
+    }
+  })
 
   function change(patch: Partial<ItemEdits>) {
     setEdits((current) => ({ ...current, ...patch }))
@@ -171,6 +191,19 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
             <Show when={book().isbn13}>
               {(isbn) => (
                 <p class="font-mono text-[11px] tabular-nums text-muted">{isbn()}</p>
+              )}
+            </Show>
+            <Show when={book().purchaseUrl}>
+              {(url) => (
+                <a
+                  class="inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] font-bold text-accent"
+                  href={url()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  楽天ブックスで見る
+                  <FiExternalLink class="flex-none" size={14} stroke-width={1.6} />
+                </a>
               )}
             </Show>
           </div>
@@ -264,21 +297,9 @@ export default function BookDetailScreen(props: BookDetailScreenProps) {
           </Field>
         </section>
 
-        {/* 購入リンクは openBD の書誌を使わせてもらう対価でもあるので、
-            取扱が確認できた本には必ず出す */}
-        <Show when={book().purchaseUrl}>
-          {(url) => (
-            <a
-              class="mt-[22px] flex min-h-[52px] items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface text-[14px] font-bold text-accent no-underline"
-              href={url()}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>丸善ジュンク堂で見る</span>
-              <FiExternalLink size={16} stroke-width={1.6} />
-            </a>
-          )}
-        </Show>
+        <p class="mt-3 text-[11px] text-muted">
+          <BookDataCredits rakuten={book().purchaseUrl !== null} />
+        </p>
       </div>
 
       {/* 知らせは保存ボタンの上に1行で出す。ボタンを押し下げない */}

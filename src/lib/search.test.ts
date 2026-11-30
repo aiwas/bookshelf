@@ -58,6 +58,7 @@ describe('ndlTitleSearch', () => {
     expect(`${url.origin}${url.pathname}`).toBe('https://ndlsearch.ndl.go.jp/api/opensearch')
     expect(url.searchParams.get('title')).toBe('SQLアンチパターン')
     expect(url.searchParams.get('cnt')).toBe('5')
+    expect(url.searchParams.get('dpid')).toBe('iss-ndl-opac iss-ndl-opac-inprocess')
   })
 
   it('候補を書誌にして返す', async () => {

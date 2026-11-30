@@ -35,7 +35,7 @@
   iOS では zxing-wasm に自動で落ちる
 - **Supabase** — Postgres（RLS）、匿名認証、Edge Function（Deno）、pg_cron
 - **Vercel** — ホスティング
-- 書誌は **openBD** と **国立国会図書館サーチ**、書影と書名検索は
+- 書誌と書名検索は **国立国会図書館サーチ**、書影と購入リンクは
   **楽天ブックス**（楽天ウェブサービス）
 
 ## 動かす

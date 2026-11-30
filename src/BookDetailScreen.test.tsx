@@ -23,7 +23,7 @@ function entry(over: Partial<ShelfEntry> = {}, book: Partial<ShelfEntry['book']>
       publisher: 'オライリー・ジャパン',
       publishedYear: 2013,
       coverUrl: null,
-      purchaseUrl: 'https://www.maruzenjunkudo.co.jp/products/9784873115894',
+      purchaseUrl: 'https://books.rakuten.co.jp/rb/123/',
       ...book,
     },
   }
@@ -76,8 +76,25 @@ describe('BookDetailScreen', () => {
 
   it('取扱のある本には購入ページへのリンクを出す', () => {
     show()
-    const link = screen.getByRole('link', { name: /丸善ジュンク堂で見る/ })
+    const link = screen.getByRole('link', { name: /楽天ブックスで見る/ })
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+  })
+
+  it('既存の本を開くと、新しく取れた書影と購入リンクを出す', async () => {
+    const coverUrl = 'https://thumbnail.image.rakuten.co.jp/c.jpg'
+    const purchaseUrl = 'https://books.rakuten.co.jp/rb/123/'
+    const refreshProduct = vi.fn(async () => entry({}, { coverUrl, purchaseUrl }).book)
+    render(() => (
+      <BookDetailScreen
+        entry={entry({}, { purchaseUrl: null })}
+        onBack={noop}
+        deps={deps({ refreshProduct })}
+      />
+    ))
+    const link = await screen.findByRole('link', { name: '楽天ブックスで見る' })
+    expect(link).toHaveAttribute('href', purchaseUrl)
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', coverUrl)
+    expect(refreshProduct).toHaveBeenCalledWith('9784873115894')
   })
 
   it('いまのステータスが選ばれた状態で並ぶ', () => {

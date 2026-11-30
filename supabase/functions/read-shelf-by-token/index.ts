@@ -1,8 +1,7 @@
 // 閲覧リンクの本棚を配る。
 //
-// 他の2本と違って GET で受ける。読み取り専用で、同じトークンには誰にでも
-// 同じものを返すので、Cache-Control を付けて CDN に任せられる。POST だと
-// キャッシュが効かず、同じ本棚を何人が開いても毎回 DB まで行くことになる。
+// GET で本棚を閲覧する。楽天の商品情報を表示する公開サイトは Origin で判定し、
+// 同じトークン、同じ Origin からの応答を CDN にキャッシュする。
 //
 // **JWT を検証しない**（--no-verify-jwt で配る）。他人の本棚を眺めに来た
 // だけの人に、匿名アカウントと本棚の行を作らせないため。書名検索と同じ理由。
@@ -16,12 +15,14 @@
 import { createClient } from '@supabase/supabase-js'
 
 import type { Database } from './lib/database.types.ts'
+import { matchesRakutenSite } from './lib/cover.ts'
 import { isExpired, readShareToken, toPublicShelf } from './lib/publicShelf.ts'
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  Vary: 'Origin',
 }
 
 /**
@@ -51,6 +52,7 @@ const admin = createClient<Database>(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
   { auth: { persistSession: false } },
 )
+const siteUrl = Deno.env.get('RAKUTEN_SITE_URL') ?? ''
 
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS })
@@ -84,7 +86,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // リンクは外部キーで本棚を指しているので普通は欠けない
     if (library === null) return json({ error: 'notFound' }, 404)
 
-    return json({ shelf: toPublicShelf(library.name, rows ?? []) }, 200, true)
+    const showProduct = matchesRakutenSite(req.headers.get('Origin'), siteUrl)
+    return json({ shelf: toPublicShelf(library.name, rows ?? [], showProduct) }, 200, true)
   } catch (cause) {
     // 読めなかったことを「本が無い」に潰さない。相手の不調が
     // 「蔵書が少ない」としか見えないと気づけない

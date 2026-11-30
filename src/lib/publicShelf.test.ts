@@ -133,9 +133,15 @@ describe('toPublicShelf', () => {
   })
 
   it('ビューの列を画面の形に直す', () => {
-    const shelf = toPublicShelf('本棚', [
-      row({ cover_url: 'https://example.test/c.jpg', purchase_url: 'https://example.test/p' }),
-    ])
+    const rows = [
+      row({
+        cover_url: 'https://thumbnail.image.rakuten.co.jp/c.jpg',
+        purchase_url: 'https://books.rakuten.co.jp/rb/123/',
+        rakuten_fetched_at: '2026-09-01T00:00:00Z',
+      }),
+    ]
+    const now = Date.parse('2026-09-02T00:00:00Z')
+    const shelf = toPublicShelf('本棚', rows, true, now)
 
     expect(shelf.books[0]).toEqual({
       id: 'b1',
@@ -144,9 +150,13 @@ describe('toPublicShelf', () => {
       authors: ['Dustin Boswell'],
       publisher: 'オライリー・ジャパン',
       publishedYear: 2012,
-      coverUrl: 'https://example.test/c.jpg',
-      purchaseUrl: 'https://example.test/p',
+      coverUrl: 'https://thumbnail.image.rakuten.co.jp/c.jpg',
+      purchaseUrl: 'https://books.rakuten.co.jp/rb/123/',
       addedAt: '2026-09-01T00:00:00Z',
+    })
+    expect(toPublicShelf('本棚', rows, false, now).books[0]).toMatchObject({
+      coverUrl: null,
+      purchaseUrl: null,
     })
   })
 

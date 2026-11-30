@@ -3,6 +3,8 @@ export interface SupabaseEnv {
   publishableKey: string
 }
 
+export const showRakutenProducts = import.meta.env.VITE_VERCEL_ENV === 'production'
+
 /**
  * Supabase への接続情報を環境変数から読む。
  *

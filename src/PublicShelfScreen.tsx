@@ -1,6 +1,8 @@
 import { For, Match, Show, Switch, createSignal, onMount } from 'solid-js'
 import { FiExternalLink } from 'solid-icons/fi'
-import { readSupabaseEnv } from './lib/env.ts'
+import BookDataCredits from './BookDataCredits.tsx'
+import { isRakutenPurchaseUrl } from './lib/cover.ts'
+import { readSupabaseEnv, showRakutenProducts } from './lib/env.ts'
 import type { PublicBook, PublicShelf } from './lib/publicShelf.ts'
 import { readShareToken } from './lib/publicShelf.ts'
 import { coverSourceFor, coverTint, formatAddedAt } from './lib/shelfView.ts'
@@ -48,7 +50,11 @@ export function fetchPublicShelfDeps(): PublicShelfDeps {
 
         if (response.ok) {
           const body = (await response.json()) as { shelf: PublicShelf }
-          return { ok: true, shelf: body.shelf }
+          const books = body.shelf.books.map((book) => {
+            if (showRakutenProducts && isRakutenPurchaseUrl(book.purchaseUrl)) return book
+            return { ...book, coverUrl: null, purchaseUrl: null }
+          })
+          return { ok: true, shelf: { ...body.shelf, books } }
         }
         if (response.status === 404) return { ok: false, reason: 'notFound' }
         if (response.status === 410) return { ok: false, reason: 'expired' }
@@ -120,8 +126,6 @@ function PublicBookRow(props: { book: PublicBook }) {
           </p>
         </Show>
 
-        {/* 購入リンクは openBD の書誌を使わせてもらう対価でもあるので、
-            取扱が確認できた本には必ず出す */}
         <Show when={props.book.purchaseUrl}>
           {(url) => (
             <a
@@ -130,7 +134,7 @@ function PublicBookRow(props: { book: PublicBook }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <span>丸善ジュンク堂で見る</span>
+              <span>楽天ブックスで見る</span>
               <FiExternalLink class="flex-none" size={13} stroke-width={1.8} />
             </a>
           )}
@@ -243,7 +247,9 @@ export default function PublicShelfScreen(props: PublicShelfScreenProps) {
 
               <footer class="flex flex-none flex-col gap-1.5 border-t border-border px-5 pt-4 pb-[calc(24px+env(safe-area-inset-bottom))]">
                 <p class="text-[11px] leading-[1.8] text-muted">
-                  書誌情報 : openBD / 国立国会図書館サーチ　書影 : 楽天ブックス
+                  <BookDataCredits
+                    rakuten={current().books.some((book) => book.purchaseUrl !== null)}
+                  />
                 </p>
                 <p class="text-[11px] leading-[1.8] text-muted">
                   メモ・評価・置き場所は公開されません

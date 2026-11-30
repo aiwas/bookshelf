@@ -2,6 +2,15 @@ import type { Book } from './book.ts'
 import { normalizePersonName } from './book.ts'
 import { toIsbn13 } from './isbn.ts'
 
+/** 国立国会図書館自身が作成した書誌（CC BY 4.0）に絞る */
+export function ndlOpenSearchUrl(params: Record<string, string>): string {
+  const query = new URLSearchParams({
+    ...params,
+    dpid: 'iss-ndl-opac iss-ndl-opac-inprocess',
+  })
+  return `https://ndlsearch.ndl.go.jp/api/opensearch?${query}`
+}
+
 /**
  * 国会図書館サーチ OpenSearch のレスポンスを Book に潰す。
  *
@@ -64,7 +73,6 @@ function itemToBook(item: string): Book | null {
     authors,
     publisher: pickFirst(item, 'dc:publisher') || null,
     publishedYear: year ? Number(year) : null,
-    // NDL の書影APIはリファラ制限があり、そのままでは表示できない
     coverUrl: null,
     source: 'ndl',
   }

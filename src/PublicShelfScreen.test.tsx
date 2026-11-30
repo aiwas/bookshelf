@@ -5,7 +5,8 @@ import type { PublicShelfDeps, PublicShelfResult } from './PublicShelfScreen.tsx
 import type { PublicBook, PublicShelf } from './lib/publicShelf.ts'
 
 const TOKEN = '0123456789abcdef0123456789abcdef'
-const COVER = 'https://cover.openbd.jp/9784873115658.jpg'
+const COVER = 'https://thumbnail.image.rakuten.co.jp/9784873115658.jpg'
+const PURCHASE = 'https://books.rakuten.co.jp/rb/123/'
 
 function book(over: Partial<PublicBook> = {}): PublicBook {
   return {
@@ -61,23 +62,28 @@ describe('PublicShelfScreen', () => {
     })
 
     it('取扱のある本には購入リンクを出す', async () => {
-      const url = 'https://honto.jp/x'
-      show({ ok: true, shelf: shelf({ books: [book({ purchaseUrl: url })] }) })
+      show({ ok: true, shelf: shelf({ books: [book({ purchaseUrl: PURCHASE })] }) })
 
-      const link = await screen.findByRole('link', { name: /丸善ジュンク堂で見る/ })
-      expect(link).toHaveAttribute('href', url)
+      const link = await screen.findByRole('link', { name: '楽天ブックスで見る' })
+      expect(link).toHaveAttribute('href', PURCHASE)
       expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+      expect(
+        screen.getByRole('link', { name: 'Supported by Rakuten Developers' }),
+      ).toBeInTheDocument()
     })
 
     it('取扱が確認できない本にはリンクを出さない', async () => {
       show({ ok: true, shelf: shelf() })
 
       await screen.findByText('リーダブルコード', { selector: 'p' })
-      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: '楽天ブックスで見る' })).not.toBeInTheDocument()
     })
 
     it('書影があれば出し、読み込めなければ書名のタイルに戻す', async () => {
-      show({ ok: true, shelf: shelf({ books: [book({ coverUrl: COVER })] }) })
+      show({
+        ok: true,
+        shelf: shelf({ books: [book({ coverUrl: COVER, purchaseUrl: PURCHASE })] }),
+      })
 
       const image = await screen.findByRole('presentation')
       expect(image).toHaveAttribute('src', COVER)

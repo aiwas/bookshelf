@@ -10,7 +10,9 @@ import {
   writeActiveLibraryId,
 } from './library.ts'
 import type { SearchDeps } from './search.ts'
-import type { AddDeps, ListDeps, ResolveDeps, ResolvedBook } from './shelf.ts'
+import { showRakutenProducts } from './env.ts'
+import type { AddDeps, ListDeps, ResolveDeps, ShelfBookRow } from './shelf.ts'
+import { toResolvedBook } from './shelf.ts'
 
 /**
  * 自分の本棚を全部。
@@ -129,30 +131,6 @@ export async function deleteLibrary(client: Client, id: string): Promise<void> {
   if (error !== null) throw new Error(error.message)
 }
 
-interface BookRow {
-  id: string
-  isbn13: string | null
-  title: string
-  authors: string[]
-  publisher: string | null
-  published_year: number | null
-  cover_url: string | null
-  purchase_url: string | null
-}
-
-function toResolvedBook(row: BookRow): ResolvedBook {
-  return {
-    id: row.id,
-    isbn13: row.isbn13,
-    title: row.title,
-    authors: row.authors,
-    publisher: row.publisher,
-    publishedYear: row.published_year,
-    coverUrl: row.cover_url,
-    purchaseUrl: row.purchase_url,
-  }
-}
-
 /** Edge Function は書誌が見つからないとき 404 を返す */
 function statusOf(error: unknown): number | undefined {
   return (error as { context?: { status?: number } } | null)?.context?.status
@@ -165,7 +143,7 @@ export function resolveDeps(
   return {
     onProgress,
     invoke: async (isbn13) => {
-      const { data, error } = await client.functions.invoke<{ book: BookRow | null }>(
+      const { data, error } = await client.functions.invoke<{ book: ShelfBookRow | null }>(
         'resolve-book-by-isbn',
         { body: { isbn: isbn13 } },
       )
@@ -175,7 +153,7 @@ export function resolveDeps(
         if (statusOf(error) === 404) return null
         throw error
       }
-      return data?.book ? toResolvedBook(data.book) : null
+      return data?.book ? toResolvedBook(data.book, showRakutenProducts) : null
     },
   }
 }
@@ -207,10 +185,11 @@ export function searchDeps(client: Client): SearchDeps {
  * 戻り値の型が崩れる。
  */
 const SHELF_SELECT =
-  'id, status, added_at, memo, rating, location, tags, books(id, isbn13, title, authors, publisher, published_year, cover_url, purchase_url)'
+  'id, status, added_at, memo, rating, location, tags, books(id, isbn13, title, authors, publisher, published_year, cover_url, purchase_url, rakuten_fetched_at)'
 
 export function listDeps(client: Client, libraryId: string): ListDeps {
   return {
+    showRakutenProducts,
     list: async () => {
       // RLS でも自分の本棚に絞られるが、本棚が複数になったときに
       // 黙って混ざらないよう明示しておく
