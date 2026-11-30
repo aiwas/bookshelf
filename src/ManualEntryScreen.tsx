@@ -39,6 +39,24 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
 
   const [title, setTitle] = createSignal('')
   const [hits, setHits] = createSignal<TitleSearchBook[]>([])
+  const candidates = createMemo(() => {
+    const rows = hits().map((book) => {
+      const volume = book.volume?.normalize('NFKC') ?? ''
+      const volumeLabel = /^\d+$/.test(volume) ? `第${volume}巻` : book.volume
+      const editionLine = [volumeLabel, book.edition].filter(Boolean).join(' · ')
+      return { book, editionLine }
+    })
+
+    return rows.map((row) => ({
+      ...row,
+      showIsbn: rows.some(
+        (other) =>
+          other.book.isbn13 !== row.book.isbn13 &&
+          other.book.title === row.book.title &&
+          (!row.book.volume || other.editionLine === row.editionLine),
+      ),
+    }))
+  })
   const [phase, setPhase] = createSignal<Phase>('idle')
   const canSearch = createMemo(() => toSearchQuery(title()) !== null)
 
@@ -187,8 +205,8 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
 
         {/* 候補は画面の残り全部を使う。件数が読めないので、伸ばさずここだけ送る */}
         <ul class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
-          <For each={hits()}>
-            {(book) => (
+          <For each={candidates()}>
+            {({ book, editionLine, showIsbn }) => (
               <li
                 class="flex items-center rounded-[10px] border"
                 classList={{
@@ -209,6 +227,7 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
                   <span
                     class="flex h-[66px] w-[46px] flex-none items-start overflow-hidden rounded-[3px] border border-border border-l-[3px] border-l-ink/18"
                     style={{ background: coverTint(book.title) }}
+                    aria-hidden="true"
                   >
                     <Show
                       when={book.coverUrl}
@@ -232,12 +251,18 @@ export default function ManualEntryScreen(props: ManualEntryScreenProps) {
                   </span>
                   <span class="flex min-w-0 flex-col gap-1">
                     <span class="text-[14px] font-bold text-ink">{book.title}</span>
+                    <Show when={editionLine}>
+                      <span class="text-[12px] font-semibold text-ink-2">{editionLine}</span>
+                    </Show>
                     <Show when={book.authors.length > 0}>
                       <span class="text-[12px] text-ink-2">{book.authors.join(' / ')}</span>
                     </Show>
                     <span class="text-[11px] text-muted">
                       {[book.publisher, book.publishedYear].filter(Boolean).join(' · ')}
                     </span>
+                    <Show when={showIsbn}>
+                      <span class="font-mono text-[11px] text-ink-2">ISBN {book.isbn13}</span>
+                    </Show>
                   </span>
                 </button>
                 <Show when={book.purchaseUrl}>

@@ -135,6 +135,52 @@ describe('ManualEntryScreen', () => {
       expect(onSubmit).toHaveBeenCalledWith('9784873115894')
     })
 
+    it('書影がない同名の本も巻次と版表示で選べる', async () => {
+      const series = {
+        ...SQL,
+        title: '大正學生愛妻家',
+        authors: ['粥川すず'],
+        publisher: '講談社',
+        publishedYear: 2026,
+      }
+      const onSubmit = vi.fn()
+      render(() => (
+        <ManualEntryScreen
+          onSubmit={onSubmit}
+          onBack={noop}
+          deps={found(
+            { ...series, volume: '１', isbn13: '9784065374580' },
+            { ...series, volume: '5', isbn13: '9784065437001' },
+            { ...series, volume: '第5巻', edition: '小冊子付き特装版', isbn13: '9784065436998' },
+          )}
+        />
+      ))
+      await userEvent.type(screen.getByLabelText('書名で探す'), '大正學生愛妻家{Enter}')
+
+      expect(
+        await screen.findByRole('button', { name: /大正學生愛妻家\s*第1巻/ }),
+      ).toBeInTheDocument()
+      const specialEdition = screen.getByRole('button', { name: /第5巻 · 小冊子付き特装版/ })
+      expect(screen.getByText('第5巻')).toBeInTheDocument()
+      await userEvent.click(specialEdition)
+      await userEvent.click(screen.getByRole('button', { name: 'この本を本棚に追加' }))
+      expect(onSubmit).toHaveBeenCalledWith('9784065436998')
+    })
+
+    it('同名の候補を巻次と版で区別できないときはISBNを表示する', async () => {
+      render(() => (
+        <ManualEntryScreen
+          onSubmit={noop}
+          onBack={noop}
+          deps={found(SQL, { ...SQL, isbn13: '9784814400744' })}
+        />
+      ))
+      await userEvent.type(screen.getByLabelText('書名で探す'), 'SQL{Enter}')
+
+      expect(await screen.findByRole('button', { name: /ISBN 9784873115894/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /ISBN 9784814400744/ })).toBeInTheDocument()
+    })
+
     it('書名の欄で Enter を押しても追加には進まない', async () => {
       const onSubmit = vi.fn()
       const search = vi.fn(async () => [SQL])

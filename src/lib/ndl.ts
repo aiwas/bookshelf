@@ -60,6 +60,8 @@ function itemToBook(item: string): Book | null {
   const title = pickFirst(item, 'dc:title')
   if (title === null || title === '') return null
 
+  const volume = pickFirst(item, 'dcndl:volume')
+  const edition = pickFirst(item, 'dcndl:edition')
   const authors = pickAll(item, 'dc:creator')
     .map(normalizePersonName)
     .filter((name): name is string => name !== null)
@@ -70,6 +72,8 @@ function itemToBook(item: string): Book | null {
   return {
     isbn13,
     title,
+    ...(volume ? { volume } : {}),
+    ...(edition ? { edition } : {}),
     authors,
     publisher: pickFirst(item, 'dc:publisher') || null,
     publishedYear: year ? Number(year) : null,

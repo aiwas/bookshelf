@@ -14,6 +14,7 @@ describe('fromNdlOpenSearch', () => {
     expect(fromNdlOpenSearch(xml)).toEqual({
       isbn13: '9784274224546',
       title: 'リファクタリング : 既存のコードを安全に改善する',
+      edition: '第2版',
       authors: ['Martin Fowler', '児玉公信', '友野晶夫', '平澤章'],
       publisher: 'オーム社',
       publishedYear: 2019,
@@ -98,6 +99,32 @@ describe('fromNdlOpenSearch', () => {
 })
 
 describe('booksFromNdlOpenSearch', () => {
+  it('タイトルが同じでも巻次と版表示をそれぞれ取り出す', () => {
+    const response = `<rss><channel>
+      <item>
+        <dc:title>大正學生愛妻家</dc:title>
+        <dcndl:volume>5</dcndl:volume>
+        <dc:identifier xsi:type="dcndl:ISBN">978-4-06-543700-1</dc:identifier>
+      </item>
+      <item>
+        <dc:title>大正學生愛妻家</dc:title>
+        <dcndl:volume>第5巻</dcndl:volume>
+        <dcndl:edition>小冊子付き特装版</dcndl:edition>
+        <dc:identifier xsi:type="dcndl:ISBN">978-4-06-543699-8</dc:identifier>
+      </item>
+    </channel></rss>`
+
+    expect(booksFromNdlOpenSearch(response)).toMatchObject([
+      { isbn13: '9784065437001', title: '大正學生愛妻家', volume: '5' },
+      {
+        isbn13: '9784065436998',
+        title: '大正學生愛妻家',
+        volume: '第5巻',
+        edition: '小冊子付き特装版',
+      },
+    ])
+  })
+
   it('書名で引いたレスポンスから候補を並べる', () => {
     expect(booksFromNdlOpenSearch(titleSearch)).toEqual([
       {

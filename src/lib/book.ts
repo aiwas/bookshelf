@@ -6,6 +6,8 @@ export type BookSource = 'openbd' | 'ndl' | 'google' | 'rakuten' | 'manual'
 export interface Book {
   isbn13: string
   title: string
+  volume?: string
+  edition?: string
   authors: string[]
   publisher: string | null
   publishedYear: number | null
